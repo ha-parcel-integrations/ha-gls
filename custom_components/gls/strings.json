@@ -32,6 +32,18 @@
           "password": "Password"
         }
       },
+      "de": {
+        "title": "Sign in to GLS Germany",
+        "description": "Use the email address and password of your GLS app account. Automatic parcel tracking must be switched on in the GLS app with a verified email address; only parcels sent to a verified address are found. Your password is not stored.",
+        "data": {
+          "email": "Email",
+          "password": "Password"
+        }
+      },
+      "no_verified_address": {
+        "title": "No verified email address yet",
+        "description": "This GLS account has no verified email address, so no parcels will be found yet. In the GLS app, switch on automatic parcel tracking and add and verify the email address your parcels are sent to. The account is set up now and starts finding parcels as soon as an address is verified."
+      },
       "tracking": {
         "title": "Set up GLS",
         "description": "Pick the country your parcels are delivered to and the postal code they usually go to. You add parcels after setup.\n\nIs your country not listed? [Request another country]({issue_url}).",
@@ -64,7 +76,8 @@
       "already_configured": "A GLS hub for this postal code or this GLS account is already set up.",
       "reauth_account_mismatch": "Sign in with the GLS account that is already configured.",
       "reauth_successful": "Reauthentication was successful.",
-      "reauth_not_supported": "This GLS hub does not use an account login."
+      "reauth_not_supported": "This GLS hub does not use an account login.",
+      "no_pending_account": "The sign-in was not completed. Start the setup again."
     }
   },
   "options": {
@@ -263,6 +276,12 @@
   "exceptions": {
     "update_contents_entry_required": {
       "message": "No account lists this code. Choose the account to store it for."
+    }
+  },
+  "issues": {
+    "no_verified_address": {
+      "title": "GLS has no verified email address",
+      "description": "The account \"{identifier}\" only finds incoming parcels for email addresses verified in the GLS app. In the app, switch on automatic parcel tracking and verify the email address your parcels are sent to. This notice clears itself once an address is verified."
     }
   }
 }

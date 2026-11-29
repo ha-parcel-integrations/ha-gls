@@ -567,7 +567,12 @@ async def test_account_route_asks_for_the_country_before_signing_in(hass):
     assert result["type"] == "form"
     assert result["step_id"] == "account"
     country_key = next(k for k in result["data_schema"].schema if k == CONF_COUNTRY)
-    assert result["data_schema"].schema[country_key].config["options"] == ["dk", "pl"]
+    assert result["data_schema"].schema[country_key].config["options"] == [
+        "dk",
+        "pl",
+        "de",
+    ]
+    assert result["data_schema"].schema[country_key].config["sort"] is True
     assert country_key.default() == "dk"
     assert CONF_POSTAL_CODE not in result["data_schema"].schema
     result = await hass.config_entries.flow.async_configure(

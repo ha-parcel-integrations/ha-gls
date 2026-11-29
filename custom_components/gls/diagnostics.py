@@ -162,6 +162,16 @@ TO_REDACT = {
     # identifier class as DE's "id" above.
     "expeditionUuid",
     "expeditionCode",
+    # GLS Germany's account: the verified email addresses, the sign-in name,
+    # the recipient and sender blocks, the shop block and the key that opens a
+    # parcel in the app. (The account's own ``sub`` is ``uid`` above.)
+    "emailAddress",
+    "signInName",
+    "recipientName",
+    "consigneeInformation",
+    "senderInformation",
+    "shopInformation",
+    "unlockKey",
 }
 
 

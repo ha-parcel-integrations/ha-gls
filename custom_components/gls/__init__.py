@@ -8,9 +8,10 @@ import logging
 
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .account.coordinator import GlsAccountCoordinator
+from .account.coordinator import GlsAccountCoordinator, address_issue_id
 from .account.countries import AccountSession, account_country
 from .const import (
     CONF_COUNTRY,
@@ -215,5 +216,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: GlsConfigEntry) -> bool
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: GlsConfigEntry) -> None:
-    """Delete the contents the user set for the removed entry."""
+    """Delete the contents the user set for the removed entry, and its Repairs issue."""
+    ir.async_delete_issue(hass, DOMAIN, address_issue_id(entry))
     await ContentsStore(hass, entry.entry_id).async_remove()

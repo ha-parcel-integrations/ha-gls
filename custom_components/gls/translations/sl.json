@@ -32,6 +32,18 @@
           "password": "Geslo"
         }
       },
+      "de": {
+        "title": "Prijava v GLS Nemčija",
+        "description": "Uporabite e-poštni naslov in geslo svojega računa v aplikaciji GLS. V aplikaciji GLS mora biti vklopljeno samodejno sledenje pošiljkam s preverjenim e-poštnim naslovom; najdejo se samo pošiljke, poslane na preverjen naslov. Vaše geslo se ne shrani.",
+        "data": {
+          "email": "E-pošta",
+          "password": "Geslo"
+        }
+      },
+      "no_verified_address": {
+        "title": "Še ni preverjenega e-poštnega naslova",
+        "description": "Ta račun GLS nima preverjenega e-poštnega naslova, zato se pošiljke še ne bodo našle. V aplikaciji GLS vklopite samodejno sledenje pošiljkam ter dodajte in preverite e-poštni naslov, na katerega se pošiljajo vaše pošiljke. Račun se zdaj nastavi in bo začel iskati pošiljke, takoj ko bo naslov preverjen."
+      },
       "tracking": {
         "title": "Nastavitev GLS",
         "description": "Izberite državo dostave vaših pošiljk in poštno številko, kamor običajno prihajajo. Pošiljke dodate po nastavitvi.\n\nVaše države ni na seznamu? [Zahtevajte drugo državo]({issue_url}).",
@@ -64,7 +76,8 @@
       "already_configured": "Vozlišče GLS za to poštno številko ali ta račun GLS je že nastavljeno.",
       "reauth_account_mismatch": "Prijavite se z računom GLS, ki je že nastavljen.",
       "reauth_successful": "Ponovno preverjanje pristnosti je uspelo.",
-      "reauth_not_supported": "To vozlišče GLS ne uporablja prijave v račun."
+      "reauth_not_supported": "To vozlišče GLS ne uporablja prijave v račun.",
+      "no_pending_account": "Prijava ni bila dokončana. Znova zaženite nastavitev."
     }
   },
   "options": {
@@ -263,6 +276,12 @@
   "exceptions": {
     "update_contents_entry_required": {
       "message": "Nobeden račun ne pozna te kode. Izberite račun, za katerega jo shranite."
+    }
+  },
+  "issues": {
+    "no_verified_address": {
+      "title": "GLS nima preverjenega e-poštnega naslova",
+      "description": "Račun \"{identifier}\" najde dohodne pošiljke samo za e-poštne naslove, preverjene v aplikaciji GLS. V aplikaciji vklopite samodejno sledenje pošiljkam in preverite e-poštni naslov, na katerega se pošiljajo vaše pošiljke. To obvestilo samo izgine, ko je naslov preverjen."
     }
   }
 }

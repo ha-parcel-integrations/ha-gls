@@ -32,6 +32,18 @@
           "password": "Pasfhocal"
         }
       },
+      "de": {
+        "title": "Sínigh isteach chuig GLS na Gearmáine",
+        "description": "Úsáid seoladh ríomhphoist agus pasfhocal do chuntais san aip GLS. Caithfidh rianú uathoibríoch pacáistí a bheith cumasaithe san aip GLS le seoladh ríomhphoist fíoraithe; ní aimsítear ach pacáistí a seoltar chuig seoladh fíoraithe. Ní stóráiltear do phasfhocal.",
+        "data": {
+          "email": "Ríomhphost",
+          "password": "Pasfhocal"
+        }
+      },
+      "no_verified_address": {
+        "title": "Níl seoladh ríomhphoist fíoraithe ann fós",
+        "description": "Níl seoladh ríomhphoist fíoraithe ag an gcuntas GLS seo, mar sin ní aimseofar pacáistí fós. San aip GLS, cumasaigh rianú uathoibríoch pacáistí agus cuir leis agus fíoraigh an seoladh ríomhphoist a seoltar do phacáistí chuige. Socraítear an cuntas anois agus tosóidh sé ag aimsiú pacáistí a luaithe a fhíoraítear seoladh."
+      },
       "tracking": {
         "title": "Socraigh GLS",
         "description": "Roghnaigh an tír a seachadtar do phacáistí chuici agus an cód poist a mbíonn sé i gceist leis go hiondúil. Cuireann tú pacáistí leis tar éis an socrú.\n\nNach bhfuil do thír ar an liosta? [Iarr tír eile]({issue_url}).",
@@ -64,7 +76,8 @@
       "already_configured": "Tá mol GLS don chód poist seo nó don chuntas GLS seo socraithe cheana féin.",
       "reauth_account_mismatch": "Sínigh isteach leis an gcuntas GLS atá socraithe cheana féin.",
       "reauth_successful": "D'éirigh leis an athfhíordheimhniú.",
-      "reauth_not_supported": "Ní úsáideann an mol GLS seo síniú isteach cuntais."
+      "reauth_not_supported": "Ní úsáideann an mol GLS seo síniú isteach cuntais.",
+      "no_pending_account": "Níor críochnaíodh an síniú isteach. Tosaigh an socrú arís."
     }
   },
   "options": {
@@ -263,6 +276,12 @@
   "exceptions": {
     "update_contents_entry_required": {
       "message": "Níl an cód seo ar eolas ag aon chuntas. Roghnaigh an cuntas lena shábháil."
+    }
+  },
+  "issues": {
+    "no_verified_address": {
+      "title": "Níl seoladh ríomhphoist fíoraithe ag GLS",
+      "description": "Ní aimsíonn cuntas \"{identifier}\" pacáistí isteach ach do sheoltaí ríomhphoist atá fíoraithe san aip GLS. San aip, cumasaigh rianú uathoibríoch pacáistí agus fíoraigh an seoladh ríomhphoist a seoltar do phacáistí chuige. Imíonn an fógra seo uaidh féin nuair a fhíoraítear seoladh."
     }
   }
 }

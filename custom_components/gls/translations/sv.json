@@ -32,6 +32,18 @@
           "password": "Lösenord"
         }
       },
+      "de": {
+        "title": "Logga in på GLS Tyskland",
+        "description": "Använd e-postadressen och lösenordet till ditt GLS-appkonto. I GLS-appen måste automatisk paketspårning vara påslagen med en verifierad e-postadress; bara paket som skickas till en verifierad adress hittas. Ditt lösenord sparas inte.",
+        "data": {
+          "email": "E-post",
+          "password": "Lösenord"
+        }
+      },
+      "no_verified_address": {
+        "title": "Ingen verifierad e-postadress ännu",
+        "description": "Det här GLS-kontot har ingen verifierad e-postadress, så inga paket hittas ännu. Slå på automatisk paketspårning i GLS-appen och lägg till och verifiera e-postadressen som dina paket skickas till. Kontot konfigureras nu och börjar hitta paket så snart en adress är verifierad."
+      },
       "tracking": {
         "title": "Konfigurera GLS",
         "description": "Välj landet dina paket levereras till och postnummret de vanligtvis går till. Du lägger till paket efter konfigurationen.\n\nSaknas ditt land i listan? [Begär ett annat land]({issue_url}).",
@@ -64,7 +76,8 @@
       "already_configured": "En GLS-hubb för det här postnumret eller det här GLS-kontot är redan konfigurerad.",
       "reauth_account_mismatch": "Logga in med det GLS-konto som redan är konfigurerat.",
       "reauth_successful": "Återautentiseringen lyckades.",
-      "reauth_not_supported": "Den här GLS-hubben använder inte kontoinloggning."
+      "reauth_not_supported": "Den här GLS-hubben använder inte kontoinloggning.",
+      "no_pending_account": "Inloggningen slutfördes inte. Starta konfigurationen igen."
     }
   },
   "options": {
@@ -263,6 +276,12 @@
   "exceptions": {
     "update_contents_entry_required": {
       "message": "Inget konto känner till den här koden. Välj kontot att spara den för."
+    }
+  },
+  "issues": {
+    "no_verified_address": {
+      "title": "GLS har ingen verifierad e-postadress",
+      "description": "Kontot \"{identifier}\" hittar bara inkommande paket för e-postadresser som är verifierade i GLS-appen. Slå på automatisk paketspårning i appen och verifiera e-postadressen som dina paket skickas till. Den här aviseringen försvinner av sig själv när en adress är verifierad."
     }
   }
 }

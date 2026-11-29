@@ -32,6 +32,18 @@
           "password": "Passwort"
         }
       },
+      "de": {
+        "title": "Bei GLS Deutschland anmelden",
+        "description": "Verwende die E-Mail-Adresse und das Passwort deines GLS-App-Kontos. In der GLS-App muss die automatische Paketverfolgung mit einer bestätigten E-Mail-Adresse eingeschaltet sein; nur Pakete an eine bestätigte Adresse werden gefunden. Dein Passwort wird nicht gespeichert.",
+        "data": {
+          "email": "E-Mail",
+          "password": "Passwort"
+        }
+      },
+      "no_verified_address": {
+        "title": "Noch keine bestätigte E-Mail-Adresse",
+        "description": "Dieses GLS-Konto hat keine bestätigte E-Mail-Adresse, daher werden noch keine Pakete gefunden. Schalte in der GLS-App die automatische Paketverfolgung ein und füge die E-Mail-Adresse hinzu, an die deine Pakete gesendet werden, und bestätige sie. Das Konto wird jetzt eingerichtet und findet Pakete, sobald eine Adresse bestätigt ist."
+      },
       "tracking": {
         "title": "GLS einrichten",
         "description": "Wähle das Land, in das deine Pakete geliefert werden, und die Postleitzahl, an die sie normalerweise gehen. Pakete fügst du nach der Einrichtung hinzu.\n\nDein Land ist nicht dabei? [Ein weiteres Land anfragen]({issue_url}).",
@@ -64,7 +76,8 @@
       "already_configured": "Für diese Postleitzahl oder dieses GLS-Konto ist bereits ein GLS-Hub eingerichtet.",
       "reauth_account_mismatch": "Melde dich mit dem GLS-Konto an, das bereits eingerichtet ist.",
       "reauth_successful": "Die erneute Anmeldung war erfolgreich.",
-      "reauth_not_supported": "Dieser GLS-Hub verwendet keine Kontoanmeldung."
+      "reauth_not_supported": "Dieser GLS-Hub verwendet keine Kontoanmeldung.",
+      "no_pending_account": "Die Anmeldung wurde nicht abgeschlossen. Starte die Einrichtung erneut."
     }
   },
   "options": {
@@ -263,6 +276,12 @@
   "exceptions": {
     "update_contents_entry_required": {
       "message": "Kein Konto kennt diesen Code. Wähle das Konto, für das er gespeichert werden soll."
+    }
+  },
+  "issues": {
+    "no_verified_address": {
+      "title": "GLS hat keine bestätigte E-Mail-Adresse",
+      "description": "Das Konto „{identifier}“ findet eingehende Pakete nur für E-Mail-Adressen, die in der GLS-App bestätigt sind. Schalte in der App die automatische Paketverfolgung ein und bestätige die E-Mail-Adresse, an die deine Pakete gesendet werden. Dieser Hinweis verschwindet, sobald eine Adresse bestätigt ist."
     }
   }
 }

@@ -11,7 +11,7 @@ POST for the United States, a keyless national GET for Poland, a stateful
 bearer-token POST for Germany, and a keyless pan-EU group index serving
 fourteen more countries.
 
-On top of that, the optional Danish account mode shares the same GLS entities
+On top of that, the optional account mode (Denmark, Poland, Germany) shares the same GLS entities
 and canonical parcel contract but discovers incoming packages from the user's
 account instead; it has its own authenticated session and account coordinator,
 without changing manual Danish tracking.
@@ -37,10 +37,11 @@ custom_components/gls/
 ├── device.py            device registry helpers
 ├── device_trigger.py    device automation triggers
 ├── diagnostics.py       redacted diagnostics
-├── account/             Danish account source
+├── account/             Account source
 │   ├── coordinator.py   account discovery and continuous scheduling (country-agnostic)
 │   ├── errors.py        shared account errors every country session raises
 │   └── countries/       __init__.py: ACCOUNT_SOURCES registry, one row per account country
+│       ├── de/          Azure B2C login (email): __init__.py (feed + normalizer) + session.py (headless OAuth, inbox, email addresses)
 │       ├── dk/          Firebase login: __init__.py (normalizer) + session.py (sign-in lifecycle)
 │       └── pl/          Azure B2C login: __init__.py (normalizer) + session.py (headless OAuth + session)
 └── tracking/            tracking-number source
@@ -103,11 +104,11 @@ not a runtime API failure.
 
 ## Key design decisions
 
-### Optional Danish account mode
+### Optional account mode
 
 Setup opens on a menu (`async_step_user`) that chooses the source before any
-country: `account` asks for the account's country (Denmark or Poland) and then
-signs in (`async_step_dk` / `async_step_pl`), `tracking` asks for the hub's
+country: `account` asks for the account's country (Denmark, Poland or Germany) and then
+signs in (`async_step_dk` / `async_step_pl` / `async_step_de`), `tracking` asks for the hub's
 country and postcode.
 Account code lives in `account/`, with one `account/countries/<code>/` package
 per account country; tracking-number code lives in `tracking/`; modules both
@@ -122,9 +123,9 @@ how it is normalized (`normalize_login`), the feed validator
 is also the account-country selector's, so there is no second list to keep in
 step. Every `parse_feed` opens with the shared completeness gate in
 `account/feed.py`, and every normalizer publishes `raw` only through
-`account/normalize.py`'s allowlist `pick`. Setup, the account coordinator and `device.py` read that row and
+`account/normalize.py`: the allowlist `pick` (DK) or `scrub` (PL, DE). Setup, the account coordinator and `device.py` read that row and
 hold no per-country logic. The one per-country seam is the config flow's named
-sign-in step (`async_step_dk`, `async_step_pl`): Home Assistant looks up each
+sign-in step (`async_step_dk`, `async_step_pl`, `async_step_de`): Home Assistant looks up each
 step's form text by its step id, so every account country needs a one-line
 delegate step (a registry-parity test guards it). Sessions raise the shared
 `account/errors.py` classes (a country's own errors subclass them), and an
@@ -133,12 +134,35 @@ entry's data is its session's persisted state — but only `uid`,
 creation, reauth, token rotation) goes through `AccountCountry.persisted_state`
 — so Danish entries keep the keys they were released with.
 
-The two account countries authenticate differently. **Denmark** is a Firebase
+The account countries authenticate differently. **Denmark** is a Firebase
 email/password login. **Poland** is Azure AD B2C: `account/countries/pl/session.py`
 runs the app's OAuth authorization-code + PKCE sign-in headlessly, on a
 throwaway cookie-isolated client session, then registers a server-side device
 session once before the bearer is accepted. The API needs no app key and no
 request signature.
+
+**Germany** signs in through the same B2C tenant under its own policy, with the
+email as `signInName`; `account/countries/de/session.py` keeps Poland's cookieless
+token client, literal-`=` URLs and reauth rules. There is no device session to
+register: the B2C access token is the bearer the German parcel backend takes, and
+the session only ever issues `GET`s — the inbox
+(`GET /api/v1/trackings`, paged, completeness gated on the page object's
+`totalElements` before archived rows are dropped) and the account's email-address
+list. Inbox rows are the anonymous route's payload plus an `estimate` block, so the
+normalizer hands them to `tracking/countries/de/`'s `normalize_parcel_de` with
+`estimate.updatedDeliveryStatus`, else `deliveryStatus`, as `status_enum`; the
+manual route's single status map holds the finer enum too, and an enum that says
+parcel shop, locker or return wins over `deliveredAt`, which can be set before
+the recipient has the parcel.
+The account only finds parcels for a `VERIFIED` address, so the registry row
+carries `verified_address`: setup reads it once after sign-in and, with none,
+shows a follow-up step before creating the entry (never a block), and each poll
+raises or clears a Repairs issue (`no_verified_address_<entry_id>`). A failed
+address request is "unknown" and changes nothing; an unrecognised item status
+counts as not verified and logs one WARNING, and a list that does not parse is
+unknown and changes nothing. The row shape was
+reconstructed from an earlier account capture, so a shape that drifts logs one
+WARNING and the parcel still publishes.
 
 Every token-endpoint call, refresh and code exchange alike, also runs on a
 cookieless client (on the shared connection pool), because the app sends no
@@ -206,8 +230,10 @@ additionally redacts exact account and recipient field names. The account's
 device is named `GLS Denmark`, never after the email address, because
 entity IDs derive from the device name.
 
-The account feed carries no delivery estimate, so `planned_from`/`planned_to`
-stay empty and the next-delivery sensor and the calendar have nothing to show.
+The Danish and Polish account feeds carry no delivery estimate. German account
+rows carry an `estimate` block, but it is not mapped to a delivery window. In
+all three, `planned_from`/`planned_to` stay empty and the next-delivery sensor
+and the calendar have nothing to show.
 
 ### Account-less, postcode-keyed hubs
 

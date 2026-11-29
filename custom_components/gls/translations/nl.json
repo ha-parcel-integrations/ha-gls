@@ -32,6 +32,18 @@
           "password": "Wachtwoord"
         }
       },
+      "de": {
+        "title": "Inloggen bij GLS Duitsland",
+        "description": "Gebruik het e-mailadres en wachtwoord van je GLS-appaccount. In de GLS-app moet automatisch pakketten volgen aanstaan met een geverifieerd e-mailadres; alleen pakketten naar een geverifieerd adres worden gevonden. Je wachtwoord wordt niet opgeslagen.",
+        "data": {
+          "email": "E-mailadres",
+          "password": "Wachtwoord"
+        }
+      },
+      "no_verified_address": {
+        "title": "Nog geen geverifieerd e-mailadres",
+        "description": "Dit GLS-account heeft geen geverifieerd e-mailadres, dus er worden nog geen pakketten gevonden. Zet in de GLS-app het automatisch volgen van pakketten aan en voeg het e-mailadres toe waarnaar je pakketten worden gestuurd en verifieer het. Het account wordt nu ingesteld en vindt pakketten zodra een adres geverifieerd is."
+      },
       "tracking": {
         "title": "GLS instellen",
         "description": "Kies het land waar je pakketten bezorgd worden en de postcode waar ze meestal heen gaan. Pakketten voeg je toe na het instellen.\n\nStaat jouw land er niet bij? [Vraag een ander land aan]({issue_url}).",
@@ -64,7 +76,8 @@
       "already_configured": "Er is al een GLS-hub voor deze postcode of dit GLS-account ingesteld.",
       "reauth_account_mismatch": "Log in met het GLS-account dat al is ingesteld.",
       "reauth_successful": "Opnieuw inloggen is gelukt.",
-      "reauth_not_supported": "Deze GLS-hub gebruikt geen account-login."
+      "reauth_not_supported": "Deze GLS-hub gebruikt geen account-login.",
+      "no_pending_account": "Het inloggen is niet voltooid. Start de installatie opnieuw."
     }
   },
   "options": {
@@ -263,6 +276,12 @@
   "exceptions": {
     "update_contents_entry_required": {
       "message": "Geen enkel account kent deze code. Kies het account waarvoor je dit wilt opslaan."
+    }
+  },
+  "issues": {
+    "no_verified_address": {
+      "title": "GLS heeft geen geverifieerd e-mailadres",
+      "description": "Het account \"{identifier}\" vindt inkomende pakketten alleen voor e-mailadressen die in de GLS-app zijn geverifieerd. Zet in de app het automatisch volgen van pakketten aan en verifieer het e-mailadres waarnaar je pakketten worden gestuurd. Deze melding verdwijnt zodra een adres geverifieerd is."
     }
   }
 }

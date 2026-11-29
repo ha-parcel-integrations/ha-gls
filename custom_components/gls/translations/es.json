@@ -32,6 +32,18 @@
           "password": "Contraseña"
         }
       },
+      "de": {
+        "title": "Inicia sesión en GLS Alemania",
+        "description": "Usa el correo electrónico y la contraseña de tu cuenta de la app de GLS. En la app de GLS debe estar activado el seguimiento automático de paquetes con un correo verificado; solo se encuentran los paquetes enviados a una dirección verificada. Tu contraseña no se guarda.",
+        "data": {
+          "email": "Correo electrónico",
+          "password": "Contraseña"
+        }
+      },
+      "no_verified_address": {
+        "title": "Aún no hay un correo verificado",
+        "description": "Esta cuenta de GLS no tiene ningún correo electrónico verificado, así que todavía no se encontrarán paquetes. En la app de GLS, activa el seguimiento automático de paquetes y añade y verifica la dirección a la que se envían tus paquetes. La cuenta se configura ahora y empieza a encontrar paquetes en cuanto se verifique una dirección."
+      },
       "tracking": {
         "title": "Configurar GLS",
         "description": "Elige el país al que se entregan tus paquetes y el código postal al que suelen ir. Los paquetes se añaden después de la configuración.\n\n¿No aparece tu país? [Solicita otro país]({issue_url}).",
@@ -64,7 +76,8 @@
       "already_configured": "Ya hay un hub de GLS configurado para este código postal o esta cuenta de GLS.",
       "reauth_account_mismatch": "Inicia sesión con la cuenta de GLS que ya está configurada.",
       "reauth_successful": "La reautenticación se ha realizado correctamente.",
-      "reauth_not_supported": "Este hub de GLS no usa inicio de sesión con cuenta."
+      "reauth_not_supported": "Este hub de GLS no usa inicio de sesión con cuenta.",
+      "no_pending_account": "No se completó el inicio de sesión. Vuelve a iniciar la configuración."
     }
   },
   "options": {
@@ -263,6 +276,12 @@
   "exceptions": {
     "update_contents_entry_required": {
       "message": "Ninguna cuenta conoce este código. Elige la cuenta para la que guardarlo."
+    }
+  },
+  "issues": {
+    "no_verified_address": {
+      "title": "GLS no tiene ningún correo verificado",
+      "description": "La cuenta «{identifier}» solo encuentra paquetes entrantes para direcciones de correo verificadas en la app de GLS. En la app, activa el seguimiento automático de paquetes y verifica la dirección a la que se envían tus paquetes. Este aviso desaparece solo cuando se verifica una dirección."
     }
   }
 }

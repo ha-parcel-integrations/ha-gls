@@ -9,7 +9,7 @@ position is the selector order), plus the config flow's one-line
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -18,6 +18,13 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.helpers.selector import TextSelectorType
 
 from ...const import CONF_ACCOUNT_REFRESH_TOKEN, CONF_ACCOUNT_UID, CONF_COUNTRY
+from .de import (
+    normalize_email_de,
+    normalize_parcel_de_account,
+    parse_feed_de,
+    verified_address_de,
+)
+from .de.session import LOGIN_FIELD as DE_LOGIN_FIELD, GlsDeAccountSession
 from .dk import normalize_email_dk, normalize_parcel_dk, parse_feed_dk
 from .dk.session import LOGIN_FIELD as DK_LOGIN_FIELD, GlsDkSession
 from .pl import normalize_parcel_pl_account, normalize_phone_pl, parse_feed_pl
@@ -74,6 +81,10 @@ class AccountCountry:
     session_class: AccountSessionClass
     parse_feed: Callable[[Any, str | None], list[tuple[str, dict]]]
     normalize: Callable[..., dict]
+    # Set where an account only finds parcels once something outside Home
+    # Assistant is set up (Germany: a verified email address). ``True`` means
+    # it is, ``False`` that it is not, ``None`` that it could not be told.
+    verified_address: Callable[[AccountSession], Awaitable[bool | None]] | None = None
 
     def create_session(
         self,
@@ -128,6 +139,18 @@ ACCOUNT_SOURCES: dict[str, AccountCountry] = {
         session_class=GlsPlSession,
         parse_feed=parse_feed_pl,
         normalize=normalize_parcel_pl_account,
+    ),
+    "DE": AccountCountry(
+        code="DE",
+        title="GLS Germany account",
+        device_name="GLS Germany",
+        login_field=DE_LOGIN_FIELD,
+        login_input_type=TextSelectorType.EMAIL,
+        normalize_login=normalize_email_de,
+        session_class=GlsDeAccountSession,
+        parse_feed=parse_feed_de,
+        normalize=normalize_parcel_de_account,
+        verified_address=verified_address_de,
     ),
 }
 

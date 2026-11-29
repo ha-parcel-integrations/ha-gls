@@ -9,7 +9,7 @@
 >
 > 💬 Questions or feedback? Join the discussion on the [Home Assistant community](https://community.home-assistant.io/t/packages-postnl-dhl-nl-dpd-and-gls-parcel-integration/112433/).
 
-A custom Home Assistant integration that tracks your GLS parcels in Austria, Belgium, Canada, Croatia, the Czech Republic, Denmark, Finland, France, Germany, Hungary, Ireland, Italy, Liechtenstein, Luxembourg, the Netherlands, Poland, Portugal, Romania, Serbia, Slovakia, Slovenia, Spain, Sweden, Switzerland and the United States. Manual tracking needs no GLS account: enter a tracking number and delivery postal code. Danish and Polish GLS accounts can also discover incoming packages automatically.
+A custom Home Assistant integration that tracks your GLS parcels in Austria, Belgium, Canada, Croatia, the Czech Republic, Denmark, Finland, France, Germany, Hungary, Ireland, Italy, Liechtenstein, Luxembourg, the Netherlands, Poland, Portugal, Romania, Serbia, Slovakia, Slovenia, Spain, Sweden, Switzerland and the United States. Manual tracking needs no GLS account: enter a tracking number and delivery postal code. Danish, Polish and German GLS accounts can also discover incoming packages automatically.
 
 ## Contents
 
@@ -32,7 +32,7 @@ A custom Home Assistant integration that tracks your GLS parcels in Austria, Bel
 
 ## Features
 
-- Discover incoming parcels automatically from a Danish or Polish GLS account
+- Discover incoming parcels automatically from a Danish, Polish or German GLS account
 - Track multiple GLS parcels by tracking number — no account
 - Add parcels from the options, a service, or a dashboard button
 - Per-parcel sensor per tracked shipment, with full status details as attributes
@@ -102,7 +102,7 @@ at a GLS Point separately from you collecting it.
 You can add **multiple hubs** — one per delivery postal code (e.g. home and
 work). Each hub is its own **GLS (postcode)** device with its own parcels.
 
-### Account mode: automatic package discovery (Denmark and Poland)
+### Account mode: automatic package discovery (Denmark, Poland and Germany)
 
 In the GLS setup menu, choose **Account** and pick your country:
 
@@ -110,6 +110,8 @@ In the GLS setup menu, choose **Account** and pick your country:
   app.
 - **Poland** — sign in with the phone number (9 digits) and password from the
   **myGLS** app.
+- **Germany** — sign in with the email address and password of your account in
+  the GLS app.
 
 No postcode or tracking numbers are required for this mode.
 
@@ -118,7 +120,7 @@ Your account must already have automatic parcel addition enabled in GLS; this
 integration does not change that preference. (GLS Poland lists parcels tied to
 your phone number or verified email from the last 7 days, and a new parcel can
 take up to 24 hours to appear.) The same sensors, calendar and refresh button
-are created as for manual tracking, on one **GLS Denmark** or **GLS Poland**
+are created as for manual tracking, on one **GLS Denmark**, **GLS Poland** or **GLS Germany**
 device. Polling continues when the list is empty, so a new package can appear
 without another setup step. During the overnight quiet window, discovery
 follows the normal catch-up schedule.
@@ -129,8 +131,18 @@ PINs are deliberately excluded from sensor attributes and events; use GLS to
 collect a parcel.
 The account's active feed is followed: moving a parcel to the archive in GLS
 can remove it from this integration. Its disappearance is not reported as a
-new delivery. The account feed has no delivery estimate, so **Next
+new delivery. Account parcels carry no delivery window, so **Next
 delivery** and the **Deliveries** calendar stay empty for these parcels.
+
+**Germany** finds parcels only for email addresses you have verified under
+*Automatic parcel tracking* in the GLS app. Adding and verifying an address is
+done in the app; this integration only reads. If the account has no verified
+address, setup tells you and finishes anyway, and Home Assistant shows a repair
+notice that clears itself once an address is verified. The German account
+source is new and has not yet been seen with a parcel GLS found on its own: an
+unrecognised status or response shape is logged once as a warning, so please
+[open an issue](https://github.com/ha-parcel-integrations/ha-gls/issues) with
+that line if you see one.
 
 Manual tracking hubs and account hubs can coexist. The manual add/remove
 services apply only to manual hubs; they never edit the GLS account's list.

@@ -32,6 +32,18 @@
           "password": "Hasło"
         }
       },
+      "de": {
+        "title": "Zaloguj się do GLS Niemcy",
+        "description": "Użyj adresu e-mail i hasła do konta w aplikacji GLS. W aplikacji GLS musi być włączone automatyczne śledzenie paczek z zweryfikowanym adresem e-mail; znajdowane są tylko paczki wysłane na zweryfikowany adres. Hasło nie jest zapisywane.",
+        "data": {
+          "email": "E-mail",
+          "password": "Hasło"
+        }
+      },
+      "no_verified_address": {
+        "title": "Brak zweryfikowanego adresu e-mail",
+        "description": "To konto GLS nie ma zweryfikowanego adresu e-mail, więc na razie nie zostaną znalezione żadne paczki. W aplikacji GLS włącz automatyczne śledzenie paczek oraz dodaj i zweryfikuj adres e-mail, na który wysyłane są Twoje paczki. Konto zostanie teraz skonfigurowane i zacznie znajdować paczki, gdy tylko adres zostanie zweryfikowany."
+      },
       "tracking": {
         "title": "Konfiguracja GLS",
         "description": "Wybierz kraj, do którego dostarczane są Twoje przesyłki, oraz kod pocztowy, pod który zwykle trafiają. Przesyłki dodasz po konfiguracji.\n\nNie ma Twojego kraju na liście? [Poproś o kolejny kraj]({issue_url}).",
@@ -64,7 +76,8 @@
       "already_configured": "Hub GLS dla tego kodu pocztowego lub tego konta GLS jest już skonfigurowany.",
       "reauth_account_mismatch": "Zaloguj się na konto GLS, które jest już skonfigurowane.",
       "reauth_successful": "Ponowne uwierzytelnienie powiodło się.",
-      "reauth_not_supported": "Ten hub GLS nie korzysta z logowania na konto."
+      "reauth_not_supported": "Ten hub GLS nie korzysta z logowania na konto.",
+      "no_pending_account": "Logowanie nie zostało ukończone. Rozpocznij konfigurację od nowa."
     }
   },
   "options": {
@@ -263,6 +276,12 @@
   "exceptions": {
     "update_contents_entry_required": {
       "message": "Żadne konto nie zna tego kodu. Wybierz konto, dla którego go zapisać."
+    }
+  },
+  "issues": {
+    "no_verified_address": {
+      "title": "GLS nie ma zweryfikowanego adresu e-mail",
+      "description": "Konto „{identifier}” znajduje paczki przychodzące tylko dla adresów e-mail zweryfikowanych w aplikacji GLS. W aplikacji włącz automatyczne śledzenie paczek i zweryfikuj adres e-mail, na który wysyłane są Twoje paczki. To powiadomienie zniknie samo, gdy adres zostanie zweryfikowany."
     }
   }
 }

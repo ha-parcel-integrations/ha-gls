@@ -32,6 +32,18 @@
           "password": "Adgangskode"
         }
       },
+      "de": {
+        "title": "Log ind på GLS Tyskland",
+        "description": "Brug mailadressen og adgangskoden til din GLS-appkonto. I GLS-appen skal automatisk pakkesporing være slået til med en bekræftet mailadresse; kun pakker sendt til en bekræftet adresse bliver fundet. Adgangskoden gemmes ikke.",
+        "data": {
+          "email": "Mailadresse",
+          "password": "Adgangskode"
+        }
+      },
+      "no_verified_address": {
+        "title": "Ingen bekræftet mailadresse endnu",
+        "description": "Denne GLS-konto har ingen bekræftet mailadresse, så der bliver ikke fundet pakker endnu. Slå automatisk pakkesporing til i GLS-appen, og tilføj og bekræft den mailadresse, dine pakker sendes til. Kontoen oprettes nu og begynder at finde pakker, så snart en adresse er bekræftet."
+      },
       "tracking": {
         "title": "Opsæt GLS",
         "description": "Vælg det land, dine pakker leveres til, og det postnummer de normalt sendes til. Du tilføjer pakker efter opsætningen.\n\nEr dit land ikke på listen? [Anmod om et andet land]({issue_url}).",
@@ -64,7 +76,8 @@
       "already_configured": "Der er allerede opsat et GLS-hub for dette postnummer eller denne GLS-konto.",
       "reauth_account_mismatch": "Log ind med den GLS-konto, der allerede er konfigureret.",
       "reauth_successful": "Du er logget ind igen.",
-      "reauth_not_supported": "Denne GLS-forbindelse bruger ikke kontologin."
+      "reauth_not_supported": "Denne GLS-forbindelse bruger ikke kontologin.",
+      "no_pending_account": "Loginnet blev ikke gennemført. Start opsætningen igen."
     }
   },
   "options": {
@@ -263,6 +276,12 @@
   "exceptions": {
     "update_contents_entry_required": {
       "message": "Ingen konto kender denne kode. Vælg den konto, den skal gemmes for."
+    }
+  },
+  "issues": {
+    "no_verified_address": {
+      "title": "GLS har ingen bekræftet mailadresse",
+      "description": "Kontoen \"{identifier}\" finder kun indgående pakker til mailadresser, der er bekræftet i GLS-appen. Slå automatisk pakkesporing til i appen, og bekræft den mailadresse, dine pakker sendes til. Denne meddelelse forsvinder, så snart en adresse er bekræftet."
     }
   }
 }

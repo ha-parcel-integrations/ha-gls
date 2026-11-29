@@ -4,6 +4,11 @@ import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.gls.account.countries import ACCOUNT_SOURCES, account_country
+from custom_components.gls.account.countries.de import session as de_session
+from custom_components.gls.account.countries.de.session import (
+    GlsDeAccountApiError,
+    GlsDeAccountAuthError,
+)
 from custom_components.gls.account.countries.dk import session as dk_session
 from custom_components.gls.account.countries.dk.session import (
     GlsDkApiError,
@@ -47,6 +52,7 @@ def test_login_normalizers_keep_the_typed_form():
     )
     assert ACCOUNT_SOURCES["DK"].normalize_login("   ") is None
     assert ACCOUNT_SOURCES["PL"].normalize_login("+48 600 000 000") == "600000000"
+    assert ACCOUNT_SOURCES["DE"].normalize_login(" a@example.test ") == "a@example.test"
 
 
 def test_country_errors_are_the_shared_account_errors():
@@ -55,6 +61,9 @@ def test_country_errors_are_the_shared_account_errors():
     assert issubclass(GlsDkAuthError, GlsDkApiError)
     assert issubclass(GlsPlApiError, GlsAccountApiError)
     assert issubclass(GlsPlAuthError, GlsAccountAuthError)
+    assert issubclass(GlsDeAccountApiError, GlsAccountApiError)
+    assert issubclass(GlsDeAccountAuthError, GlsAccountAuthError)
+    assert issubclass(GlsDeAccountAuthError, GlsDeAccountApiError)
 
 
 def test_every_account_country_has_its_config_flow_step():
@@ -89,6 +98,12 @@ def test_login_field_is_the_session_modules_own_state_key():
 
     assert ACCOUNT_SOURCES["DK"].login_field == dk_session.LOGIN_FIELD
     assert ACCOUNT_SOURCES["PL"].login_field == pl_session.LOGIN_FIELD
+    assert ACCOUNT_SOURCES["DE"].login_field == de_session.LOGIN_FIELD
     for country in ACCOUNT_SOURCES.values():
         session = country.create_session(None)
         assert country.login_field in session._state()
+
+
+def test_only_germany_needs_a_verified_address():
+    needs = [c for c, row in ACCOUNT_SOURCES.items() if row.verified_address]
+    assert needs == ["DE"]

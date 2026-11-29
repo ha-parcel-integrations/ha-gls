@@ -32,6 +32,18 @@
           "password": "Palavra-passe"
         }
       },
+      "de": {
+        "title": "Iniciar sessão na GLS Alemanha",
+        "description": "Usa o email e a palavra-passe da tua conta da app GLS. Na app GLS tem de estar ativado o seguimento automático de encomendas com um email verificado; só são encontradas as encomendas enviadas para um endereço verificado. A tua palavra-passe não é guardada.",
+        "data": {
+          "email": "Email",
+          "password": "Palavra-passe"
+        }
+      },
+      "no_verified_address": {
+        "title": "Ainda sem email verificado",
+        "description": "Esta conta GLS não tem nenhum email verificado, por isso ainda não serão encontradas encomendas. Na app GLS, ativa o seguimento automático de encomendas e adiciona e verifica o endereço de email para o qual as tuas encomendas são enviadas. A conta é configurada agora e começa a encontrar encomendas assim que um endereço for verificado."
+      },
       "tracking": {
         "title": "Configurar GLS",
         "description": "Escolhe o país onde as tuas encomendas são entregues e o código postal habitual. As encomendas são adicionadas depois da configuração.\n\nO teu país não está na lista? [Pede outro país]({issue_url}).",
@@ -64,7 +76,8 @@
       "already_configured": "Já existe um hub GLS configurado para este código postal ou esta conta GLS.",
       "reauth_account_mismatch": "Inicia sessão com a conta GLS que já está configurada.",
       "reauth_successful": "A reautenticação foi bem-sucedida.",
-      "reauth_not_supported": "Este hub GLS não usa início de sessão com conta."
+      "reauth_not_supported": "Este hub GLS não usa início de sessão com conta.",
+      "no_pending_account": "O início de sessão não foi concluído. Inicia a configuração novamente."
     }
   },
   "options": {
@@ -263,6 +276,12 @@
   "exceptions": {
     "update_contents_entry_required": {
       "message": "Nenhuma conta conhece este código. Escolha a conta para a qual o guardar."
+    }
+  },
+  "issues": {
+    "no_verified_address": {
+      "title": "A GLS não tem email verificado",
+      "description": "A conta \"{identifier}\" só encontra encomendas a chegar para endereços de email verificados na app GLS. Na app, ativa o seguimento automático de encomendas e verifica o endereço de email para o qual as tuas encomendas são enviadas. Este aviso desaparece sozinho quando um endereço for verificado."
     }
   }
 }

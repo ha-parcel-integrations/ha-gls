@@ -32,6 +32,18 @@
           "password": "Mot de passe"
         }
       },
+      "de": {
+        "title": "Se connecter à GLS Allemagne",
+        "description": "Utilisez l'adresse e-mail et le mot de passe de votre compte de l'application GLS. Le suivi automatique des colis doit être activé dans l'application GLS avec une adresse e-mail vérifiée ; seuls les colis envoyés à une adresse vérifiée sont trouvés. Votre mot de passe n'est pas enregistré.",
+        "data": {
+          "email": "E-mail",
+          "password": "Mot de passe"
+        }
+      },
+      "no_verified_address": {
+        "title": "Pas encore d'adresse e-mail vérifiée",
+        "description": "Ce compte GLS n'a aucune adresse e-mail vérifiée, donc aucun colis ne sera trouvé pour l'instant. Dans l'application GLS, activez le suivi automatique des colis, puis ajoutez et vérifiez l'adresse e-mail à laquelle vos colis sont envoyés. Le compte est configuré maintenant et trouvera les colis dès qu'une adresse sera vérifiée."
+      },
       "tracking": {
         "title": "Configurer GLS",
         "description": "Choisissez le pays de livraison de vos colis et le code postal habituel. Vous ajoutez des colis après la configuration.\n\nVotre pays n'est pas dans la liste ? [Demandez un autre pays]({issue_url}).",
@@ -64,7 +76,8 @@
       "already_configured": "Un hub GLS pour ce code postal ou ce compte GLS est déjà configuré.",
       "reauth_account_mismatch": "Connectez-vous avec le compte GLS déjà configuré.",
       "reauth_successful": "La réauthentification a réussi.",
-      "reauth_not_supported": "Ce hub GLS n'utilise pas de connexion à un compte."
+      "reauth_not_supported": "Ce hub GLS n'utilise pas de connexion à un compte.",
+      "no_pending_account": "La connexion n'a pas été terminée. Relancez la configuration."
     }
   },
   "options": {
@@ -263,6 +276,12 @@
   "exceptions": {
     "update_contents_entry_required": {
       "message": "Aucun compte ne connaît ce code. Choisissez le compte pour lequel l'enregistrer."
+    }
+  },
+  "issues": {
+    "no_verified_address": {
+      "title": "GLS n'a aucune adresse e-mail vérifiée",
+      "description": "Le compte « {identifier} » ne trouve les colis entrants que pour les adresses e-mail vérifiées dans l'application GLS. Dans l'application, activez le suivi automatique des colis et vérifiez l'adresse e-mail à laquelle vos colis sont envoyés. Cet avis disparaît dès qu'une adresse est vérifiée."
     }
   }
 }

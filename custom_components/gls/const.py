@@ -106,6 +106,8 @@ CAPABILITIES_BY_VARIANT = {
     # Automatic Polish account source; manual PL tracking stays on "Poland".
     # Weight and history come from the per-parcel details call.
     "Poland (account)": frozenset({"weight", "url", "history"}),
+    # Automatic German account source; manual DE tracking stays on "Germany".
+    "Germany (account)": frozenset({"url", "history"}),
     "Other": frozenset({"weight", "url", "history"}),
     "Canada": frozenset({"weight", "dimensions", "url", "history"}),
     "United States": frozenset({"url", "history"}),
@@ -129,6 +131,9 @@ PENDING_CAPABILITIES_BY_VARIANT = {
     # not been seen populated on a real account parcel, so its shape is
     # unknown.
     "Poland (account)": frozenset({"pickup_point"}),
+    # ``delivery_window`` is deliberately not mapped for account parcels, so it
+    # is not claimed; ``pickup_point`` waits for a real ParcelShop parcel.
+    "Germany (account)": frozenset({"pickup_point"}),
 }
 
 

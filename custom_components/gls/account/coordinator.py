@@ -5,12 +5,18 @@ from __future__ import annotations
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.update_coordinator import UpdateFailed
 
-from ..const import MID_INTERVAL_MINUTES
+from ..const import DOMAIN, MID_INTERVAL_MINUTES
 from ..coordinator import GlsBaseCoordinator
 from .countries import AccountSession, account_country
 from .errors import GlsAccountApiError, GlsAccountAuthError, GlsAccountFeedError
+
+
+def address_issue_id(entry: ConfigEntry) -> str:
+    """The Repairs issue id for an entry whose account has no verified address."""
+    return f"no_verified_address_{entry.entry_id}"
 
 
 class GlsAccountCoordinator(GlsBaseCoordinator):
@@ -45,6 +51,7 @@ class GlsAccountCoordinator(GlsBaseCoordinator):
             items = self._country.parse_feed(feed, self._account_session.uid)
         except GlsAccountFeedError as err:
             raise UpdateFailed(str(err)) from err
+        await self._async_sync_address_issue()
         entries = [
             (
                 number,
@@ -55,3 +62,29 @@ class GlsAccountCoordinator(GlsBaseCoordinator):
         return self._finish_update(
             entries, successful=True, discovery_minutes=MID_INTERVAL_MINUTES
         )
+
+    async def _async_sync_address_issue(self) -> None:
+        """Raise or clear the "nothing to find yet" Repairs issue.
+
+        Only for a country whose account finds parcels once something is set
+        up in the GLS app. An unknown answer leaves the issue as it is.
+        """
+        check = self._country.verified_address
+        if check is None:
+            return
+        verified = await check(self._account_session)
+        issue_id = address_issue_id(self.config_entry)
+        if verified is False:
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                issue_id,
+                is_fixable=False,
+                severity=ir.IssueSeverity.WARNING,
+                translation_key="no_verified_address",
+                translation_placeholders={
+                    "identifier": self.config_entry.data[self._country.login_field]
+                },
+            )
+        elif verified:
+            ir.async_delete_issue(self.hass, DOMAIN, issue_id)

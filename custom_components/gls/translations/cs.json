@@ -32,6 +32,18 @@
           "password": "Heslo"
         }
       },
+      "de": {
+        "title": "Přihlaste se do GLS Německo",
+        "description": "Použijte e-mailovou adresu a heslo ke svému účtu v aplikaci GLS. V aplikaci GLS musí být zapnuté automatické sledování zásilek s ověřenou e-mailovou adresou; najdou se jen zásilky odeslané na ověřenou adresu. Heslo se neukládá.",
+        "data": {
+          "email": "E-mail",
+          "password": "Heslo"
+        }
+      },
+      "no_verified_address": {
+        "title": "Zatím žádná ověřená e-mailová adresa",
+        "description": "Tento účet GLS nemá ověřenou e-mailovou adresu, takže se zatím nenajdou žádné zásilky. V aplikaci GLS zapněte automatické sledování zásilek a přidejte a ověřte e-mailovou adresu, na kterou se vám zásilky posílají. Účet se nyní nastaví a zásilky začne hledat, jakmile bude adresa ověřena."
+      },
       "tracking": {
         "title": "Nastavit GLS",
         "description": "Vyberte zemi, do které vám zásilky chodí, a PSČ, na které obvykle chodí. Zásilky přidáte až po nastavení.\n\nVaše země není v seznamu? [Vyžádejte si další zemi]({issue_url}).",
@@ -64,7 +76,8 @@
       "already_configured": "Pro toto PSČ nebo tento účet GLS je již nastaven hub GLS.",
       "reauth_account_mismatch": "Přihlaste se k účtu GLS, který je již nastaven.",
       "reauth_successful": "Opětovné ověření proběhlo úspěšně.",
-      "reauth_not_supported": "Tento hub GLS nepoužívá přihlášení k účtu."
+      "reauth_not_supported": "Tento hub GLS nepoužívá přihlášení k účtu.",
+      "no_pending_account": "Přihlášení nebylo dokončeno. Spusťte nastavení znovu."
     }
   },
   "options": {
@@ -263,6 +276,12 @@
   "exceptions": {
     "update_contents_entry_required": {
       "message": "Tento kód nezná žádný účet. Vyberte účet, pro který ho uložit."
+    }
+  },
+  "issues": {
+    "no_verified_address": {
+      "title": "GLS nemá ověřenou e-mailovou adresu",
+      "description": "Účet „{identifier}“ najde příchozí zásilky jen pro e-mailové adresy ověřené v aplikaci GLS. V aplikaci zapněte automatické sledování zásilek a ověřte e-mailovou adresu, na kterou se vám zásilky posílají. Toto upozornění zmizí samo, jakmile bude adresa ověřena."
     }
   }
 }

@@ -32,6 +32,18 @@
           "password": "Lozinka"
         }
       },
+      "de": {
+        "title": "Prijavi se na GLS Nemačka",
+        "description": "Koristi e-adresu i lozinku naloga u GLS aplikaciji. U GLS aplikaciji mora biti uključeno automatsko praćenje paketa uz potvrđenu e-adresu; pronalaze se samo paketi poslati na potvrđenu adresu. Tvoja lozinka se ne čuva.",
+        "data": {
+          "email": "E-pošta",
+          "password": "Lozinka"
+        }
+      },
+      "no_verified_address": {
+        "title": "Još nema potvrđene e-adrese",
+        "description": "Ovaj GLS nalog nema potvrđenu e-adresu, pa se još neće pronaći nijedan paket. U GLS aplikaciji uključi automatsko praćenje paketa i dodaj i potvrdi e-adresu na koju se šalju tvoji paketi. Nalog se sada podešava i počeće da pronalazi pakete čim se adresa potvrdi."
+      },
       "tracking": {
         "title": "Podešavanje GLS-a",
         "description": "Izaberi zemlju u koju se dostavljaju tvoji paketi i poštanski broj na koji obično idu. Pakete dodaješ nakon podešavanja.\n\nTvoja zemlja nije na listi? [Zatraži drugu zemlju]({issue_url}).",
@@ -64,7 +76,8 @@
       "already_configured": "GLS hab za ovaj poštanski broj ili ovaj GLS nalog je već podešen.",
       "reauth_account_mismatch": "Prijavi se GLS nalogom koji je već podešen.",
       "reauth_successful": "Ponovna potvrda identiteta je uspela.",
-      "reauth_not_supported": "Ovaj GLS hab ne koristi prijavu na nalog."
+      "reauth_not_supported": "Ovaj GLS hab ne koristi prijavu na nalog.",
+      "no_pending_account": "Prijava nije dovršena. Ponovo pokreni podešavanje."
     }
   },
   "options": {
@@ -263,6 +276,12 @@
   "exceptions": {
     "update_contents_entry_required": {
       "message": "Nijedan nalog ne poznaje ovaj kôd. Izaberite nalog za koji ga treba sačuvati."
+    }
+  },
+  "issues": {
+    "no_verified_address": {
+      "title": "GLS nema potvrđenu e-adresu",
+      "description": "Nalog \"{identifier}\" pronalazi dolazne pakete samo za e-adrese potvrđene u GLS aplikaciji. U aplikaciji uključi automatsko praćenje paketa i potvrdi e-adresu na koju se šalju tvoji paketi. Ovo obaveštenje nestaje samo čim se adresa potvrdi."
     }
   }
 }

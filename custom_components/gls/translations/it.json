@@ -32,6 +32,18 @@
           "password": "Password"
         }
       },
+      "de": {
+        "title": "Accedi a GLS Germania",
+        "description": "Usa l'indirizzo email e la password del tuo account dell'app GLS. Nell'app GLS deve essere attivo il tracciamento automatico dei pacchi con un indirizzo email verificato; vengono trovati solo i pacchi inviati a un indirizzo verificato. La tua password non viene salvata.",
+        "data": {
+          "email": "Email",
+          "password": "Password"
+        }
+      },
+      "no_verified_address": {
+        "title": "Nessun indirizzo email verificato",
+        "description": "Questo account GLS non ha un indirizzo email verificato, quindi per ora non verrà trovato alcun pacco. Nell'app GLS attiva il tracciamento automatico dei pacchi, poi aggiungi e verifica l'indirizzo email a cui vengono inviati i tuoi pacchi. L'account viene configurato ora e inizierà a trovare i pacchi appena un indirizzo sarà verificato."
+      },
       "tracking": {
         "title": "Configura GLS",
         "description": "Scegli il paese di consegna dei tuoi pacchi e il CAP abituale. I pacchi si aggiungono dopo la configurazione.\n\nIl tuo paese non è nell'elenco? [Richiedi un altro paese]({issue_url}).",
@@ -64,7 +76,8 @@
       "already_configured": "Un hub GLS per questo CAP o questo account GLS è già configurato.",
       "reauth_account_mismatch": "Accedi con l'account GLS già configurato.",
       "reauth_successful": "Riautenticazione riuscita.",
-      "reauth_not_supported": "Questo hub GLS non usa l'accesso con account."
+      "reauth_not_supported": "Questo hub GLS non usa l'accesso con account.",
+      "no_pending_account": "L'accesso non è stato completato. Riavvia la configurazione."
     }
   },
   "options": {
@@ -263,6 +276,12 @@
   "exceptions": {
     "update_contents_entry_required": {
       "message": "Nessun account conosce questo codice. Scegli l'account per cui salvarlo."
+    }
+  },
+  "issues": {
+    "no_verified_address": {
+      "title": "GLS non ha un indirizzo email verificato",
+      "description": "L'account \"{identifier}\" trova i pacchi in arrivo solo per gli indirizzi email verificati nell'app GLS. Nell'app attiva il tracciamento automatico dei pacchi e verifica l'indirizzo email a cui vengono inviati i tuoi pacchi. Questo avviso scompare da solo quando un indirizzo viene verificato."
     }
   }
 }

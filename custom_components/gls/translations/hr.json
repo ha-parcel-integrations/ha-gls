@@ -32,6 +32,18 @@
           "password": "Lozinka"
         }
       },
+      "de": {
+        "title": "Prijava na GLS Njemačku",
+        "description": "Upotrijebite e-adresu i lozinku svog računa u aplikaciji GLS. U aplikaciji GLS mora biti uključeno automatsko praćenje paketa s potvrđenom e-adresom; pronalaze se samo paketi poslani na potvrđenu adresu. Vaša se lozinka ne pohranjuje.",
+        "data": {
+          "email": "E-pošta",
+          "password": "Lozinka"
+        }
+      },
+      "no_verified_address": {
+        "title": "Još nema potvrđene e-adrese",
+        "description": "Ovaj GLS račun nema potvrđenu e-adresu pa se još neće pronaći nijedan paket. U aplikaciji GLS uključite automatsko praćenje paketa te dodajte i potvrdite e-adresu na koju se šalju vaši paketi. Račun se sada postavlja i počet će pronalaziti pakete čim se adresa potvrdi."
+      },
       "tracking": {
         "title": "Postavljanje GLS-a",
         "description": "Odaberite državu isporuke vaših paketa i poštanski broj u koji obično stižu. Pakete dodajete nakon postavljanja.\n\nVaše države nema na popisu? [Zatražite drugu državu]({issue_url}).",
@@ -64,7 +76,8 @@
       "already_configured": "Čvor GLS za ovaj poštanski broj ili ovaj GLS račun već je postavljen.",
       "reauth_account_mismatch": "Prijavite se GLS računom koji je već postavljen.",
       "reauth_successful": "Ponovna provjera autentičnosti uspjela je.",
-      "reauth_not_supported": "Ovaj čvor GLS ne koristi prijavu na račun."
+      "reauth_not_supported": "Ovaj čvor GLS ne koristi prijavu na račun.",
+      "no_pending_account": "Prijava nije dovršena. Ponovno pokrenite postavljanje."
     }
   },
   "options": {
@@ -263,6 +276,12 @@
   "exceptions": {
     "update_contents_entry_required": {
       "message": "Nijedan račun ne poznaje ovaj kod. Odaberite račun za koji ga želite spremiti."
+    }
+  },
+  "issues": {
+    "no_verified_address": {
+      "title": "GLS nema potvrđenu e-adresu",
+      "description": "Račun \"{identifier}\" pronalazi dolazne pakete samo za e-adrese potvrđene u aplikaciji GLS. U aplikaciji uključite automatsko praćenje paketa i potvrdite e-adresu na koju se šalju vaši paketi. Ova obavijest nestaje sama čim se adresa potvrdi."
     }
   }
 }

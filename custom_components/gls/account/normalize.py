@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 import math
+import re
 from typing import Any
 
 
@@ -28,3 +29,22 @@ def pick(source: Mapping[str, Any], allowed: frozenset[str]) -> dict[str, Any]:
     return {
         key: value for key, value in source.items() if key in allowed and scalar(value)
     }
+
+
+# A key holding a link opens or signs in to something, so it never reaches ``raw``.
+LINK_KEY = re.compile(r"(url|uri|link)$", re.IGNORECASE)
+
+
+def scrub(value: Any, withheld: frozenset[str]) -> Any:
+    """Copy a payload without the withheld keys and link-valued keys, at every depth."""
+    if isinstance(value, dict):
+        return {
+            key: scrub(item, withheld)
+            for key, item in value.items()
+            if key not in withheld
+            and not (isinstance(key, str) and LINK_KEY.search(key))
+            and not (isinstance(item, float) and not math.isfinite(item))
+        }
+    if isinstance(value, list):
+        return [scrub(item, withheld) for item in value]
+    return value

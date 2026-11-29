@@ -5,6 +5,11 @@ import sys
 import pytest
 from pytest_homeassistant_custom_component.plugins import hass  # noqa: F401
 
+from custom_components.gls.account.countries.de import (
+    _row_shapes_logged,
+    _unseen_directions_logged,
+    session as de_account_session,
+)
 from custom_components.gls.tracking.countries import (
     ca,
     de,
@@ -71,6 +76,11 @@ def reset_one_shot_warnings():
     es._stored_seen = False
     es._delivery_date_in_flight_warned = False
     es._orphan_parcel_shop_warned = False
+    _row_shapes_logged.clear()
+    _unseen_directions_logged.clear()
+    de_account_session._unseen_address_statuses_logged.clear()
+    de_account_session._address_shape_logged = False
+    de_account_session._page_cap_logged = False
     fr._resolved.clear()
     fr._failures_logged.clear()
     it._failures_logged.clear()

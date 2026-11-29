@@ -78,6 +78,7 @@ _ACCOUNT_SCHEMA = vol.Schema(
                 options=[code.lower() for code in ACCOUNT_SOURCES],
                 translation_key=CONF_COUNTRY,
                 mode=selector.SelectSelectorMode.DROPDOWN,
+                sort=True,
             )
         )
     }
@@ -144,6 +145,9 @@ class GlsConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle the UI-driven configuration flow for the GLS integration."""
 
     VERSION = 1
+
+    _no_verified_address = False
+    _pending_account: tuple[AccountCountry, dict[str, str]] | None = None
 
     @staticmethod
     @callback
@@ -282,6 +286,12 @@ class GlsConfigFlow(ConfigFlow, domain=DOMAIN):
             errors=errors,
         )
 
+    async def async_step_de(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Authenticate an existing German GLS account without retaining its password."""
+        return await self._async_account_sign_in(ACCOUNT_SOURCES["DE"], user_input)
+
     async def _async_account_create(
         self,
         country: AccountCountry,
@@ -290,11 +300,22 @@ class GlsConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str],
     ) -> ConfigFlowResult | None:
         """Sign in and create the entry; on failure fill ``errors``, return None."""
-        state = await self._async_account_login(country, identifier, password, errors)
+        state = await self._async_account_login(
+            country, identifier, password, errors, check_address=True
+        )
         if state is None:
             return None
         await self.async_set_unique_id(f"{SOURCE_ACCOUNT}:{state[CONF_ACCOUNT_UID]}")
         self._abort_if_unique_id_configured()
+        if self._no_verified_address:
+            self._pending_account = (country, state)
+            return await self.async_step_no_verified_address()
+        return self._create_account_entry(country, state)
+
+    def _create_account_entry(
+        self, country: AccountCountry, state: dict[str, str]
+    ) -> ConfigFlowResult:
+        """Create the account entry from a completed sign-in."""
         return self.async_create_entry(
             title=country.title,
             data={CONF_SOURCE: SOURCE_ACCOUNT, **state},
@@ -306,14 +327,33 @@ class GlsConfigFlow(ConfigFlow, domain=DOMAIN):
             },
         )
 
+    async def async_step_no_verified_address(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Explain that nothing is found until an address is verified; never block."""
+        if user_input is not None:
+            if self._pending_account is None:
+                return self.async_abort(reason="no_pending_account")
+            return self._create_account_entry(*self._pending_account)
+        return self.async_show_form(
+            step_id="no_verified_address", data_schema=vol.Schema({})
+        )
+
     async def _async_account_login(
         self,
         country: AccountCountry,
         identifier: str,
         password: str,
         errors: dict[str, str],
+        *,
+        check_address: bool = False,
     ) -> dict[str, str] | None:
-        """Sign in; return the state to persist, or fill ``errors`` and None."""
+        """Sign in; return the state to persist, or fill ``errors`` and None.
+
+        With ``check_address``, a country that needs a verified address also
+        tells the flow whether the account has none; an unknown answer is not
+        "none", and never fails the sign-in.
+        """
         session = country.create_session(async_get_clientsession(self.hass))
         try:
             state = await session.async_login(identifier, password)
@@ -323,6 +363,10 @@ class GlsConfigFlow(ConfigFlow, domain=DOMAIN):
         except (GlsAccountApiError, aiohttp.ClientError):
             errors["base"] = "cannot_connect"
             return None
+        if check_address and country.verified_address is not None:
+            self._no_verified_address = (
+                await country.verified_address(session)
+            ) is False
         return country.persisted_state(state)
 
     async def async_step_reauth(self, entry_data: dict[str, Any]) -> ConfigFlowResult:

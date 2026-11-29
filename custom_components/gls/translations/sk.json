@@ -32,6 +32,18 @@
           "password": "Heslo"
         }
       },
+      "de": {
+        "title": "Prihláste sa do GLS Nemecko",
+        "description": "Použite e-mailovú adresu a heslo k svojmu účtu v aplikácii GLS. V aplikácii GLS musí byť zapnuté automatické sledovanie zásielok s overenou e-mailovou adresou; nájdu sa len zásielky odoslané na overenú adresu. Heslo sa neukladá.",
+        "data": {
+          "email": "E-mail",
+          "password": "Heslo"
+        }
+      },
+      "no_verified_address": {
+        "title": "Zatiaľ žiadna overená e-mailová adresa",
+        "description": "Tento účet GLS nemá overenú e-mailovú adresu, takže sa zatiaľ nenájdu žiadne zásielky. V aplikácii GLS zapnite automatické sledovanie zásielok a pridajte a overte e-mailovú adresu, na ktorú sa vám zásielky posielajú. Účet sa teraz nastaví a zásielky začne hľadať, hneď ako bude adresa overená."
+      },
       "tracking": {
         "title": "Nastaviť GLS",
         "description": "Vyberte krajinu, do ktorej sú vaše zásielky doručované, a poštové smerovacie číslo, kam zvyčajne smerujú. Zásielky pridáte po nastavení.\n\nVaša krajina nie je v zozname? [Požiadať o ďalšiu krajinu]({issue_url}).",
@@ -64,7 +76,8 @@
       "already_configured": "Hub GLS pre toto PSČ alebo tento účet GLS je už nastavený.",
       "reauth_account_mismatch": "Prihláste sa účtom GLS, ktorý je už nastavený.",
       "reauth_successful": "Opätovné overenie prebehlo úspešne.",
-      "reauth_not_supported": "Tento hub GLS nepoužíva prihlásenie do účtu."
+      "reauth_not_supported": "Tento hub GLS nepoužíva prihlásenie do účtu.",
+      "no_pending_account": "Prihlásenie nebolo dokončené. Spustite nastavenie znova."
     }
   },
   "options": {
@@ -263,6 +276,12 @@
   "exceptions": {
     "update_contents_entry_required": {
       "message": "Tento kód nepozná žiadny účet. Vyberte účet, pre ktorý ho uložiť."
+    }
+  },
+  "issues": {
+    "no_verified_address": {
+      "title": "GLS nemá overenú e-mailovú adresu",
+      "description": "Účet „{identifier}“ nájde prichádzajúce zásielky len pre e-mailové adresy overené v aplikácii GLS. V aplikácii zapnite automatické sledovanie zásielok a overte e-mailovú adresu, na ktorú sa vám zásielky posielajú. Toto upozornenie zmizne samo, hneď ako bude adresa overená."
     }
   }
 }

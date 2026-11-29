@@ -242,8 +242,10 @@ async def async_get_parcel_de(
 # Status mapping — derivation-first (maintainer decision, build past the gate)
 # ---------------------------------------------------------------------------
 
-# Never seen on the wire — a fallback layer only, consulted when the
-# derivation below doesn't already settle the status. Do NOT borrow the
+# The account inbox's ``estimate`` status values; the anonymous routes carry no
+# enum. Stage one of the precedence in ``map_parcel_status_de``: a collection
+# point or return value beats ``deliveredAt``, any other value only fills in
+# when the dates and flags leave the status open. Do NOT borrow the
 # `rstt029` vocabulary: different mechanism, different
 # strings (`OUT_FOR_DELIVERY` vs `INDELIVERY`).
 _ENUM_MAP: dict[str, ParcelStatus] = {
@@ -252,7 +254,39 @@ _ENUM_MAP: dict[str, ParcelStatus] = {
     "NOT_DELIVERED": ParcelStatus.PROBLEM,
     "BLOCKED": ParcelStatus.PROBLEM,
     "UNKNOWN": ParcelStatus.UNKNOWN,
+    # The finer ``estimate.updatedDeliveryStatus`` / ``deliveryStatus`` enum an
+    # account's inbox rows carry; one member has been seen on the wire. A
+    # parcel shop or locker handover is a collection point, not a person, so
+    # those stay ``at_pickup_point`` until the ``PICKED_UP_FROM_*`` pair.
+    "PREADVICE": ParcelStatus.REGISTERED,
+    "ESTIMATE_AVAILABLE_SOON": ParcelStatus.IN_TRANSIT,
+    "DELIVERY_IN_TWO_OR_MORE_DAYS__ESTIMATE_PENDING": ParcelStatus.IN_TRANSIT,
+    "DELIVERY_IN_TWO_OR_MORE_DAYS__ESTIMATE_CONFIRMED": ParcelStatus.IN_TRANSIT,
+    "DELIVERY_IN_ONE_DAY": ParcelStatus.IN_TRANSIT,
+    "DELIVERY_TODAY": ParcelStatus.OUT_FOR_DELIVERY,
+    "DELIVERED_TO_RECIPIENT": ParcelStatus.DELIVERED,
+    "DELIVERED_TO_NEIGHBOR": ParcelStatus.DELIVERED,
+    "DELIVERED_TO_LETTERBOX": ParcelStatus.DELIVERED,
+    "DELIVERED_TO_DROPOFF": ParcelStatus.DELIVERED,
+    "DELIVERED_TO_PARCEL_SHOP": ParcelStatus.AT_PICKUP_POINT,
+    "DELIVERED_TO_PARCEL_LOCKER": ParcelStatus.AT_PICKUP_POINT,
+    "PICKED_UP_FROM_SHOP": ParcelStatus.DELIVERED,
+    "PICKED_UP_FROM_LOCKER": ParcelStatus.DELIVERED,
+    "DELIVERY_FINALIZED": ParcelStatus.DELIVERED,
+    "DELIVERY_UNSUCCESSFUL": ParcelStatus.PROBLEM,
+    "DELIVERY_DECLINED_BY_CONSIGNEE": ParcelStatus.PROBLEM,
+    "DELIVERY_CANCELLED": ParcelStatus.PROBLEM,
+    "COULD_NOT_BE_DELIVERED_TO_OCCUPIED_PARCEL_LOCKER": ParcelStatus.PROBLEM,
+    "DELIVERY_SENT_BACK_TO_WAREHOUSE": ParcelStatus.RETURNING,
+    "RETURNED_TO_DEPOT_FOR_PICKUP": ParcelStatus.AT_PICKUP_POINT,
+    "RETURNED_TO_PARCEL_SHOP_FOR_PICKUP": ParcelStatus.AT_PICKUP_POINT,
 }
+
+# States ``deliveredAt`` must not override: it can be set when a parcel reaches
+# a collection point or goes back, and neither is a delivery to the recipient.
+_NOT_OVERRIDDEN_BY_DELIVERED_AT = frozenset(
+    {ParcelStatus.AT_PICKUP_POINT, ParcelStatus.RETURNING}
+)
 
 # `raw_status` texts whose meaning a user confirmed against the GLS app.
 # Matched exactly and only in the pinned `de-DE` locale; never extended by
@@ -384,7 +418,9 @@ _KNOWN_TOP_LEVEL_KEYS = {
 }
 
 
-def _warn_unexpected_top_level_keys(raw: dict) -> None:
+def _warn_unexpected_top_level_keys(
+    raw: dict, known_extra: frozenset[str] = frozenset()
+) -> None:
     """One-shot-per-key warning for a ``TrackingDetailsDto`` key outside the known set.
 
     This is how the status enum's own field name — never observed on the
@@ -392,7 +428,11 @@ def _warn_unexpected_top_level_keys(raw: dict) -> None:
     ``path: type`` lines only, safe to paste into a public issue.
     """
     for key, value in raw.items():
-        if key in _KNOWN_TOP_LEVEL_KEYS or key in _unexpected_keys_logged:
+        if (
+            key in _KNOWN_TOP_LEVEL_KEYS
+            or key in known_extra
+            or key in _unexpected_keys_logged
+        ):
             continue
         _unexpected_keys_logged.add(key)
         _LOGGER.warning(
@@ -460,29 +500,29 @@ def map_parcel_status_de(
     has_delivery_attempt_failed: bool,
     raw_status: str | None = None,
 ) -> ParcelStatus:
-    """Map a DE parcel to a canonical status — **derivation-first, not enum-first**.
+    """Map a DE parcel to a canonical status.
 
-    Two real delivered parcels carried no status field at all and an
-    empty ``latestStatusText``, so the enum table has never been corroborated
-    on the wire. The derivation always decides
-    ``delivered``/``problem`` first; ``enum_value`` is only consulted — as an
-    override layered on top — when the derivation would otherwise be
-    ``unknown``, filling in finer in-transit states the two booleans below
-    can't express::
+    Anonymous responses carry no status enum, so the dates and flags decide
+    there. An account row's enum can say what they cannot: ``deliveredAt`` is
+    also stamped when a parcel reaches a collection point or goes back, so
+    precedence is::
 
-        delivered  <- delivered_at is not None
-        problem    <- has_delivery_attempt_failed is True
-        unknown    <- otherwise (enum_value, then a confirmed raw_status
-                      text, consulted here only)
+        1. enum says at_pickup_point / returning  -> that (beats delivered_at)
+        2. delivered_at is not None               -> delivered
+        3. has_delivery_attempt_failed            -> problem
+        4. any other enum value                   -> that
+        5. a confirmed raw_status text            -> that
+        6. otherwise                              -> unknown
     """
+    mapped_enum = _map_enum_de(enum_value) if enum_value else None
+    if mapped_enum in _NOT_OVERRIDDEN_BY_DELIVERED_AT:
+        return mapped_enum
     if delivered_at is not None:
         return ParcelStatus.DELIVERED
     if has_delivery_attempt_failed:
         return ParcelStatus.PROBLEM
-    if enum_value:
-        mapped = _map_enum_de(enum_value)
-        if mapped is not None:
-            return mapped
+    if mapped_enum is not None:
+        return mapped_enum
     if raw_status:
         mapped = _STATUS_TEXT_MAP.get(raw_status.strip())
         if mapped is not None:
@@ -583,8 +623,14 @@ def normalize_parcel_de(
     country: str = "DE",
     include_history: bool = False,
     parcel_no: str | None = None,
+    status_enum: str | None = None,
+    known_keys: frozenset[str] = frozenset(),
 ) -> dict:
     """Return a carrier-agnostic parcel dict for a DE ``TrackingDetailsDto``.
+
+    ``status_enum`` is the account inbox's ``estimate`` status, which the
+    anonymous routes never carry; ``known_keys`` are top-level keys only that
+    source sends, so they are not reported as unexpected.
 
     A payload without ``trackingReference`` is the coordinator's pending
     placeholder for a parcel GLS does not know yet, not a GLS response: it
@@ -593,15 +639,12 @@ def normalize_parcel_de(
 
     ``weight``/``dimensions`` are always ``None`` — not in the DTO (captured,
     confirmed absent — a visible regression from NL, named in the release
-    notes). No top-level field has ever carried the status enum on the
-    wire, so ``enum_value`` is always passed as ``None`` here; the parameter
-    exists on :func:`map_parcel_status_de` so it's ready the moment
-    ``_warn_unexpected_top_level_keys`` below finally surfaces that field's
-    real name.
+    notes). No top-level field of the anonymous routes carries the status
+    enum, so the manual transport leaves ``status_enum`` unset.
     """
     is_payload = "trackingReference" in raw
     if is_payload:
-        _warn_unexpected_top_level_keys(raw)
+        _warn_unexpected_top_level_keys(raw, known_keys)
 
     real_time = raw.get("realTimeTrackingInformation")
     if isinstance(real_time, dict) and "timeFrame" in real_time:
@@ -623,7 +666,7 @@ def normalize_parcel_de(
     delivered_at = _parse_de_timestamp(raw.get("deliveredAt"))
     has_delivery_attempt_failed = bool(raw.get("hasDeliveryAttemptFailed"))
     status = map_parcel_status_de(
-        None,
+        status_enum,
         delivered_at=delivered_at,
         has_delivery_attempt_failed=has_delivery_attempt_failed,
         raw_status=raw_status,
@@ -651,7 +694,7 @@ def normalize_parcel_de(
         "status": status,
         "raw_status": raw_status,
         "delivered": status is ParcelStatus.DELIVERED,
-        "delivered_at": delivered_at,
+        "delivered_at": delivered_at if status is ParcelStatus.DELIVERED else None,
         "planned_from": None,
         "planned_to": None,
         "pickup": pickup,

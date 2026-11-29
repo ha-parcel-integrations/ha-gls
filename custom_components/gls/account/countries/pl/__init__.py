@@ -29,7 +29,7 @@ from ....timeutils import parse_iso
 from ....tracking.countries.pl import map_event_status_pl, map_parcel_status_pl
 from ...errors import GlsAccountFeedError
 from ...feed import complete_items
-from ...normalize import text as _text
+from ...normalize import scrub, text as _text
 from .session import DETAILS_KEY
 
 _LOGGER = logging.getLogger(__name__)
@@ -39,7 +39,6 @@ _TRACKING_URL = COUNTRIES["PL"]["tracking_url"]
 # Left out: the locker ``pin`` and any key that holds a link (name ending in
 # ``Url``/``Uri``/``Link``), since those open or sign in to something.
 _WITHHELD_KEYS = frozenset({"pin"})
-_LINK_KEY = re.compile(r"(url|uri|link)$", re.IGNORECASE)
 
 
 _PHONE_SEPARATORS = re.compile(r"[\s\-().]")
@@ -102,24 +101,9 @@ def _shipment(raw: dict) -> dict:
     return shipment if isinstance(shipment, dict) else {}
 
 
-def _scrub(value: Any) -> Any:
-    """Copy a payload without the withheld keys, at every depth."""
-    if isinstance(value, dict):
-        return {
-            key: _scrub(item)
-            for key, item in value.items()
-            if key not in _WITHHELD_KEYS
-            and not (isinstance(key, str) and _LINK_KEY.search(key))
-            and not (isinstance(item, float) and not math.isfinite(item))
-        }
-    if isinstance(value, list):
-        return [_scrub(item) for item in value]
-    return value
-
-
 def _safe_raw(raw: dict) -> dict:
     """Return the full record minus pins and links."""
-    return _scrub(raw)
+    return scrub(raw, _WITHHELD_KEYS)
 
 
 def _package_events(raw: dict) -> list[dict]:

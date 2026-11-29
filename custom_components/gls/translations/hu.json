@@ -32,6 +32,18 @@
           "password": "Jelszó"
         }
       },
+      "de": {
+        "title": "Bejelentkezés: GLS Németország",
+        "description": "Használd a GLS-alkalmazásfiókod e-mail-címét és jelszavát. A GLS-alkalmazásban be kell kapcsolni az automatikus csomagkövetést egy megerősített e-mail-címmel; csak a megerősített címre küldött csomagok jelennek meg. A jelszavadat nem tároljuk.",
+        "data": {
+          "email": "E-mail",
+          "password": "Jelszó"
+        }
+      },
+      "no_verified_address": {
+        "title": "Még nincs megerősített e-mail-cím",
+        "description": "Ennek a GLS-fióknak nincs megerősített e-mail-címe, ezért egyelőre nem találhatók csomagok. A GLS-alkalmazásban kapcsold be az automatikus csomagkövetést, majd add hozzá és erősítsd meg azt az e-mail-címet, amelyre a csomagjaid érkeznek. A fiók most beállítódik, és amint egy cím megerősítést nyer, elkezdi keresni a csomagokat."
+      },
       "tracking": {
         "title": "GLS beállítása",
         "description": "Válaszd ki az országot, ahová a csomagjaidat szállítják, és a postai irányítószámot, ahová általában mennek. A csomagokat a beállítás után adhatod hozzá.\n\nNem szerepel az országod a listán? [Kérj másik országot]({issue_url}).",
@@ -64,7 +76,8 @@
       "already_configured": "Ehhez a postai irányítószámhoz vagy GLS-fiókhoz már be van állítva egy GLS hub.",
       "reauth_account_mismatch": "A már beállított GLS-fiókkal jelentkezz be.",
       "reauth_successful": "Az újrahitelesítés sikeres volt.",
-      "reauth_not_supported": "Ez a GLS hub nem használ fiókos bejelentkezést."
+      "reauth_not_supported": "Ez a GLS hub nem használ fiókos bejelentkezést.",
+      "no_pending_account": "A bejelentkezés nem fejeződött be. Indítsd újra a beállítást."
     }
   },
   "options": {
@@ -263,6 +276,12 @@
   "exceptions": {
     "update_contents_entry_required": {
       "message": "Egyik fiók sem ismeri ezt a kódot. Válaszd ki a fiókot, amelyhez menteni szeretnéd."
+    }
+  },
+  "issues": {
+    "no_verified_address": {
+      "title": "A GLS-nek nincs megerősített e-mail-címe",
+      "description": "A(z) \"{identifier}\" fiók csak a GLS-alkalmazásban megerősített e-mail-címekre érkező csomagokat találja meg. Az alkalmazásban kapcsold be az automatikus csomagkövetést, és erősítsd meg azt az e-mail-címet, amelyre a csomagjaid érkeznek. Ez az értesítés magától eltűnik, amint egy cím megerősítést nyer."
     }
   }
 }

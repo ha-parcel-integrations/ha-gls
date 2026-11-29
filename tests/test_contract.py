@@ -5,6 +5,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
+from custom_components.gls.account.countries.de import normalize_parcel_de_account
 from custom_components.gls.account.countries.dk import normalize_parcel_dk
 from custom_components.gls.account.countries.pl import normalize_parcel_pl_account
 from custom_components.gls.account.countries.pl.session import DETAILS_KEY
@@ -107,6 +108,23 @@ def _account_pl(ident, *names):
     )
 
 
+def _account_de(enum, **fields):
+    return lambda: normalize_parcel_de_account(
+        {
+            "trackingReference": "999900000001",
+            "estimate": {"deliveryStatus": enum},
+            "deliveryEvents": [
+                {
+                    "description": "Event",
+                    "occurrenceDateTime": "2099-05-22 10:00:00",
+                }
+            ],
+            **fields,
+        },
+        include_history=True,
+    )
+
+
 def _us(status, **fields):
     return lambda: normalize_parcel_us(
         {
@@ -184,6 +202,13 @@ SAMPLES = {
     "es_redirect": _es_redirect,
     "pl_account_collected": _account_pl("DELIVERED", "Gotowa do odbioru", "Doręczona"),
     "pl_account_home": _account_pl("DELIVERED", "W doręczeniu", "Doręczona"),
+    "de_account_today": _account_de("DELIVERY_TODAY"),
+    "de_account_shop": _account_de(
+        "DELIVERED_TO_PARCEL_SHOP", deliveredAt="2099-05-22 10:00:00"
+    ),
+    "de_account_home": _account_de(
+        "DELIVERED_TO_RECIPIENT", deliveredAt="2099-05-22 10:00:00"
+    ),
     "nl_active": _nl(),
     "nl_moment": _nl(deliveryStatus={"etaTimestampMin": "2099-05-22T13:00:00+02:00"}),
     "nl_delivered": _nl(4),
@@ -261,7 +286,9 @@ def test_a_collected_pickup_parcel_stays_pickup(name):
     assert parcel["pickup"] is True
 
 
-@pytest.mark.parametrize("name", ["group_home", "pl_home", "pl_account_home"])
+@pytest.mark.parametrize(
+    "name", ["group_home", "pl_home", "pl_account_home", "de_account_home"]
+)
 def test_a_home_delivery_is_not_pickup(name):
     assert SAMPLES[name]()["pickup"] is False
 

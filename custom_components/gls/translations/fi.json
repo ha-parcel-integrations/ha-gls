@@ -32,6 +32,18 @@
           "password": "Salasana"
         }
       },
+      "de": {
+        "title": "Kirjaudu palveluun GLS Saksa",
+        "description": "Käytä GLS-sovelluksen tilin sähköpostiosoitetta ja salasanaa. GLS-sovelluksessa automaattisen pakettiseurannan on oltava päällä vahvistetulla sähköpostiosoitteella; vain vahvistettuun osoitteeseen lähetetyt paketit löytyvät. Salasanaasi ei tallenneta.",
+        "data": {
+          "email": "Sähköposti",
+          "password": "Salasana"
+        }
+      },
+      "no_verified_address": {
+        "title": "Vahvistettua sähköpostiosoitetta ei vielä ole",
+        "description": "Tällä GLS-tilillä ei ole vahvistettua sähköpostiosoitetta, joten paketteja ei vielä löydy. Ota GLS-sovelluksessa automaattinen pakettiseuranta käyttöön sekä lisää ja vahvista sähköpostiosoite, johon pakettisi lähetetään. Tili otetaan nyt käyttöön ja alkaa löytää paketteja heti, kun osoite on vahvistettu."
+      },
       "tracking": {
         "title": "GLS:n määritys",
         "description": "Valitse maa, johon pakettisi toimitetaan, ja postinumero, johon ne yleensä menevät. Paketit lisätään määrityksen jälkeen.\n\nEikö maatasi ole luettelossa? [Pyydä uutta maata]({issue_url}).",
@@ -64,7 +76,8 @@
       "already_configured": "Tälle postinumerolle tai GLS-tilille on jo määritetty GLS-hub.",
       "reauth_account_mismatch": "Kirjaudu GLS-tilillä, joka on jo määritetty.",
       "reauth_successful": "Uudelleentodennus onnistui.",
-      "reauth_not_supported": "Tämä GLS-hub ei käytä tilille kirjautumista."
+      "reauth_not_supported": "Tämä GLS-hub ei käytä tilille kirjautumista.",
+      "no_pending_account": "Kirjautumista ei suoritettu loppuun. Aloita asetus uudelleen."
     }
   },
   "options": {
@@ -263,6 +276,12 @@
   "exceptions": {
     "update_contents_entry_required": {
       "message": "Mikään tili ei tunne tätä koodia. Valitse tili, jolle se tallennetaan."
+    }
+  },
+  "issues": {
+    "no_verified_address": {
+      "title": "GLS:llä ei ole vahvistettua sähköpostiosoitetta",
+      "description": "Tili \"{identifier}\" löytää saapuvat paketit vain GLS-sovelluksessa vahvistetuille sähköpostiosoitteille. Ota sovelluksessa automaattinen pakettiseuranta käyttöön ja vahvista sähköpostiosoite, johon pakettisi lähetetään. Tämä ilmoitus poistuu itsestään, kun osoite on vahvistettu."
     }
   }
 }

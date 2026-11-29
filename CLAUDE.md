@@ -3,8 +3,8 @@
 Home Assistant custom integration for **GLS** parcel tracking (25 countries).
 Distributed via HACS; not part of HA core. Fourth carrier in the suite (with DHL,
 DPD, PostNL) — same canonical shape, events and entity set; **mirror DHL when in
-doubt**. Manual tracking (user-entered codes), plus optional Danish account
-discovery. No DTO layer.
+doubt**. Manual tracking (user-entered codes), plus optional account
+discovery (Denmark, Poland, Germany). No DTO layer.
 
 Three places hold the knowledge, and they do not overlap:
 
@@ -44,7 +44,7 @@ endpoint needs a parcel number). `unique_id` is country plus postcode;
 were the point. The shared `gls.*` services are registered by tracking hubs
 only and unload only when no other tracking hub is still loaded.
 
-**Code is split by source.** `account/` holds the Danish account (session,
+**Code is split by source.** `account/` holds the account sources (session,
 coordinator, `account/countries/<code>/`), `tracking/` the tracking-number code
 (`api.py`, `coordinator.py`, `parcels.py`, `countries/`); what both share
 (`coordinator.py`'s `GlsBaseCoordinator`, `parcels.py`, `const.py`, entities)
@@ -52,10 +52,12 @@ stays top-level. Setup opens on an account/tracking menu *before* it asks for a
 country. Entries stay version 1: no released entry predates the account
 source, so there is nothing to migrate.
 
-**Danish account mode is source-scoped, not country-scoped.**
+**Account mode is source-scoped, not country-scoped.**
 `entry.data["source"] == "account"` selects its account coordinator and
 session; manual DK remains on its current group transport. Account unique IDs
-are `account:<identity>`; passwords are never persisted. Refreshed credentials
+are `account:<identity>`, without the country: PL (phone) and DE (email)
+sign-ins are separate B2C users, so a cross-country collision is accepted, not
+guarded. Passwords are never persisted. Refreshed credentials
 are saved in entry data; they leave the options unchanged, so the shared update
 listener never polls on them. Reauth asks only for the password of the stored
 email and must verify the same identity (`_abort_if_unique_id_mismatch`). Use
@@ -118,7 +120,28 @@ confirmed on the wire: **don't "simplify" them.** Decisions that hold here:
 - **Entry data** holds only `uid`, `refresh_token` and the row's
   `login_field`, filtered by `AccountCountry.persisted_state` on every write.
 
-**Options apply live, never by reload**, for manual hubs and Danish account
+**Germany's account is a pre-1.0-quality source built on reconstruction.**
+`account/countries/de/session.py` is Poland's B2C chain under the German policy
+(`signInName`, no device session): the B2C access token is the bearer, the session
+only issues `GET`s (inbox, email addresses) and never calls a write route,
+`complete-login`, `archive` or per-parcel details — an inbox row is already the
+whole payload. Rows go through `tracking/countries/de/`'s `normalize_parcel_de`
+with the `estimate` enum as `status_enum`: one status map, never a copy. A
+shop/locker/return enum beats `deliveredAt` (it can be set at the collection
+point), and `delivered_at` is only published on a delivered parcel. Inbox
+completeness is gated on `totalElements` *before* archived rows are skipped.
+**A verified email address is what makes the account useful**: the row's
+`verified_address` is read after sign-in (a missing one shows the
+`no_verified_address` step, never blocks) and on every poll (a Repairs issue,
+cleared when one appears). `None` means unknown and changes nothing, and an
+unparseable list is unknown (one WARNING); an unseen item status counts as not
+verified with one WARNING. The Repairs notice names the account by its stored
+sign-in email (local UI only); its issue id stays email-free. The row shape, the
+email-address item shape and every estimate value but one are unconfirmed on a
+populated account: drifted fields log once and never fail the poll. `raw` is the row as received minus
+`unlockKey` and every link-valued key (the mapper gets a sanitised copy).
+
+**Options apply live, never by reload**, for manual hubs and account
 entries alike. An update listener (`_async_options_updated`) calls
 `async_request_refresh()`; the coordinator re-reads options each update.
 **Do not** switch either source to `async_schedule_reload` or an
