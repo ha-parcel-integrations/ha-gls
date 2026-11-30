@@ -124,6 +124,9 @@ TO_REDACT = {
     "latitude",
     "longitude",
     "parcelId",
+    # The driver's live position (NL deliveryStatus, DE realTimeTracking).
+    "driverPosition",
+    "position",
     # GLS US's public summary carries the delivery address, who signed for the
     # parcel, the free-text drop-off note and the identifiers its mobile
     # tracker uses to fetch proof-of-delivery imagery (which this integration

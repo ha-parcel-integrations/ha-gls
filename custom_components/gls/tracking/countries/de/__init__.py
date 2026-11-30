@@ -33,6 +33,7 @@ from ....const import (
     ParcelStatus,
 )
 from ....delivery_window import is_pickup
+from ....live_delivery import with_stops_away
 from .session import GlsDeSession
 
 _LOGGER = logging.getLogger(__name__)
@@ -703,7 +704,7 @@ def normalize_parcel_de(
         "weight": None,
         "dimensions": None,
         "history": history,
-        "raw": raw,
+        "raw": with_stops_away(raw, "realTimeTrackingInformation", "position", status),
     }
 
 

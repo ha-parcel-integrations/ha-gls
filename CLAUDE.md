@@ -380,6 +380,12 @@ split colli into separate sensors.
 `diagnostics.py`. They still ride in the per-parcel `raw` attribute (user's own
 data, unrecorded) — don't surface them elsewhere.
 
+**The driver's position never reaches `raw`.** `live_delivery.with_stops_away`
+drops it (NL `deliveryStatus.driverPosition`, DE
+`realTimeTrackingInformation.position`) and publishes `raw.stops_away` from
+`remainingStops` while out for delivery. A future driver `device_tracker` is
+opt-in and reads the position from the unpublished payload.
+
 ## Parcel contract: window, pickup, delivered
 
 - `delivery_window.py` holds the helpers every country shares (`planned_window`,

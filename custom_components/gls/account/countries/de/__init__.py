@@ -17,6 +17,7 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Any
 
+from ....live_delivery import with_stops_away
 from ....tracking.countries.de import normalize_parcel_de
 from ...errors import GlsAccountFeedError
 from ...feed import complete_items
@@ -180,7 +181,12 @@ def normalize_parcel_de_account(raw: dict, *, include_history: bool = False) -> 
         status_enum=_status_enum(safe),
         known_keys=_ACCOUNT_ROW_KEYS,
     )
-    parcel["raw"] = scrub(raw, _WITHHELD_KEYS)
+    parcel["raw"] = with_stops_away(
+        scrub(raw, _WITHHELD_KEYS),
+        "realTimeTrackingInformation",
+        "position",
+        parcel["status"],
+    )
     return parcel
 
 

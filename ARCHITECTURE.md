@@ -665,6 +665,14 @@ The recipient's email, address and preference UUIDs are redacted in
 `diagnostics.py`. They still ride in the per-parcel `raw` attribute — the user's
 own data, unrecorded — and must not be surfaced anywhere else.
 
+**Live delivery: the stop count, never the position.** NL `deliveryStatus` and
+DE `realTimeTrackingInformation` carry the driver's position and
+`remainingStops`. `live_delivery.with_stops_away` drops the position from the
+published `raw` and adds `raw.stops_away` (only while `out_for_delivery`; NL
+sends `remainingStops: 0` outside a round). Neither block has been seen
+populated: NL only with a `null` position, DE not at all. An opt-in driver
+`device_tracker` follows once a real position is captured.
+
 ## Entities
 
 Same set as DHL, entry-scoped: `sensor` (incoming summary, per-parcel,

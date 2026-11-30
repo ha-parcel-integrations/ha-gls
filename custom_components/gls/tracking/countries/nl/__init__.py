@@ -28,6 +28,7 @@ from ....const import (
     ParcelStatus,
 )
 from ....delivery_window import is_pickup, planned_for_status, planned_window
+from ....live_delivery import with_stops_away
 from ....timeutils import localize_naive, parse_iso as _parse_iso
 
 _LOGGER = logging.getLogger(__name__)
@@ -341,7 +342,7 @@ def normalize_parcel_nl(
         "weight": weight,
         "dimensions": _dimensions(raw),
         "history": build_history(raw.get("scans")) if include_history else None,
-        "raw": raw,
+        "raw": with_stops_away(raw, "deliveryStatus", "driverPosition", status),
     }
 
 

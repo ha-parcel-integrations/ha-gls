@@ -258,6 +258,8 @@ sensor attribute uses the same carrier-agnostic shape regardless:
 | `history` | list \| null | Ordered status timeline (oldest → newest), each `{timestamp, status, raw_status}`. `null` unless the **status history** option is enabled — see [Options](#options). |
 | `raw` | dict | The original GLS API payload |
 
+While a parcel is out for delivery, `raw.stops_away` is the number of stops the driver has left before yours (Netherlands and Germany), for example to be notified when the driver is close. It is `null` at any other time. The driver's position is never in `raw`.
+
 ## Parcel status reference
 
 `status` on every parcel is one of the canonical `ParcelStatus` values
