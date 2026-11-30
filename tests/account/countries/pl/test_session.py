@@ -273,6 +273,71 @@ async def test_feed_retries_once_after_rejected_token():
     assert client.request.call_count == 2  # retried after the 401
 
 
+def _plain_ctx(status, content):
+    """A non-JSON response read through ``content.iter_chunked``."""
+    response = MagicMock()
+    response.status = status
+
+    async def stream(size):
+        yield content
+
+    response.content.iter_chunked = stream
+    return _async_cm(response)
+
+
+async def test_dropped_session_is_replaced_and_the_call_retried():
+    client = MagicMock()
+    client.post = MagicMock(
+        side_effect=[_api_ctx(body=_token_body()), _api_ctx(), _api_ctx()]
+    )
+    feed = {"content": [], "last": True, "totalElements": 0}
+    client.request = MagicMock(
+        side_effect=[
+            _plain_ctx(500, b"404 page not found\n"),
+            _api_ctx(body=feed),
+        ]
+    )
+    session = GlsPlSession(client, uid=UID, refresh_token="r1")
+
+    assert await session.async_get_parcels() == {"items": [], "totalElements": 0}
+
+    first, second = (call.kwargs["json"] for call in client.post.call_args_list[1:])
+    assert first["sessionId"] != second["sessionId"]
+    retried = client.request.call_args_list[1].kwargs["headers"]
+    assert retried["sessionid"] == second["sessionId"]
+    assert client.post.call_count == 3  # one token refresh, two registrations
+
+
+async def test_session_still_unknown_after_replacement_fails_the_poll():
+    client = MagicMock()
+    client.post = MagicMock(
+        side_effect=[_api_ctx(body=_token_body()), _api_ctx(), _api_ctx()]
+    )
+    client.request = MagicMock(
+        side_effect=[
+            _plain_ctx(500, b"404 page not found"),
+            _plain_ctx(500, b"404 page not found"),
+        ]
+    )
+    session = GlsPlSession(client, uid=UID, refresh_token="r1")
+
+    with pytest.raises(GlsPlApiError) as err:
+        await session.async_get_parcels()
+
+    assert err.value.status_code == 500
+    assert client.request.call_count == 2
+
+
+async def test_unreadable_feed_response_is_rejected():
+    client = MagicMock()
+    client.post = MagicMock(side_effect=[_api_ctx(body=_token_body()), _api_ctx()])
+    client.request = MagicMock(side_effect=[_plain_ctx(200, b"<html>")])
+    session = GlsPlSession(client, uid=UID, refresh_token="r1")
+
+    with pytest.raises(GlsPlApiError):
+        await session.async_get_parcels()
+
+
 async def test_details_failure_degrades_to_feed_row():
     item = {"trackingUid": "u-1", "shipmentNo": "490000000001"}
     feed = {"content": [item], "last": True, "totalElements": 1}

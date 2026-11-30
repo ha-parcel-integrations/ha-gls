@@ -82,6 +82,8 @@ DETAILS_KEY = "_gls_details"
 _PAGE_SIZE = 50
 _MAX_PAGES = 20
 _REJECTED_STATUSES = (401, 403)
+# The body of the 500 the backend answers for a ``sessionid`` it no longer knows.
+_UNKNOWN_SESSION_BODY = b"404 page not found"
 # ``SelfAsserted`` answers 200 with a JSON ``status``: "200" accepts the
 # credentials and "400" is B2C's credential-validation refusal (unknown number,
 # wrong password). Any other value — throttling, a server fault — is transient
@@ -105,6 +107,10 @@ class GlsPlApiError(GlsAccountApiError):
 
 class GlsPlAuthError(GlsPlApiError, GlsAccountAuthError):
     """The Polish account needs the user to sign in again."""
+
+
+class _GlsPlSessionLost(GlsPlApiError):
+    """The backend no longer knows the registered device session."""
 
 
 @contextlib.asynccontextmanager
@@ -171,8 +177,8 @@ class GlsPlSession:
 
     # --- low-level request helpers -------------------------------------------
 
-    async def _read_json(self, response: aiohttp.ClientResponse) -> Any:
-        """Read a bounded JSON body, or None when it is not JSON."""
+    async def _read_body(self, response: aiohttp.ClientResponse) -> bytes:
+        """Read a response body of bounded size."""
         chunks: list[bytes] = []
         size = 0
         async for chunk in response.content.iter_chunked(16384):
@@ -180,23 +186,29 @@ class GlsPlSession:
             if size > _MAX_BODY_BYTES:
                 raise GlsPlApiError("GLS Poland response is too large")
             chunks.append(chunk)
+        return b"".join(chunks)
+
+    async def _read_json(self, response: aiohttp.ClientResponse) -> Any:
+        """Read a bounded JSON body, or None when it is not JSON."""
         try:
-            return json.loads(b"".join(chunks))
+            return json.loads(await self._read_body(response))
         except (ValueError, UnicodeError):
             return None
 
     async def _api_request(self, method: str, url: str, **kwargs: Any) -> Any:
-        """One authenticated API call, refreshing a rejected token once."""
+        """One authenticated API call, retried once after a rejection."""
         token = await self.async_get_token()
         try:
             return await self._raw_api(method, url, token, **kwargs)
+        except _GlsPlSessionLost:
+            _LOGGER.debug("GLS Poland dropped the device session; registering anew")
+            self._session_id = None
         except GlsPlApiError as err:
             if err.status_code not in _REJECTED_STATUSES:
                 raise
-        # A 401/403 can mean an expired token or a dropped session; refresh and
-        # re-register before the single retry.
+            # A 401/403 can mean an expired token or a dropped session.
+            token = await self.async_get_token(rejected_token=token)
         self._registered = False
-        token = await self.async_get_token(rejected_token=token)
         return await self._raw_api(method, url, token, **kwargs)
 
     async def _raw_api(self, method: str, url: str, token: str, **kwargs: Any) -> Any:
@@ -210,10 +222,17 @@ class GlsPlSession:
             ) as response,
         ):
             status = response.status
-            body = await self._read_json(response)
+            content = await self._read_body(response)
+        if status == 500 and content.strip() == _UNKNOWN_SESSION_BODY:
+            raise _GlsPlSessionLost(
+                "GLS Poland dropped the device session", status_code=status
+            )
         if status != 200:
             raise GlsPlApiError("GLS Poland request was rejected", status_code=status)
-        return body
+        try:
+            return json.loads(content)
+        except (ValueError, UnicodeError):
+            return None
 
     # --- token lifecycle -----------------------------------------------------
 

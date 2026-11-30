@@ -105,6 +105,9 @@ confirmed on the wire: **don't "simplify" them.** Decisions that hold here:
   is `GlsPlAuthError`; every other sign-in failure is a retryable
   `GlsPlApiError`. After sign-in, a refused refresh token or a changed
   identity is `GlsPlAuthError`.
+- **A dropped device session** shows as a `500` with the plain-text body
+  `404 page not found`: mint a new `sessionId`, register it and retry once.
+  Match status and body both; any other `500` is not retried.
 - **Details failures.** A transient details failure reuses that parcel's last
   good details. A 401/403 that survives the forced refresh fails the whole
   poll; never refresh again per parcel.
