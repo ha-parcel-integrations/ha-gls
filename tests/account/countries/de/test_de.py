@@ -604,7 +604,9 @@ async def test_setup_loads_the_entry_and_persists_a_rotated_token(hass):
         assert "access_token" not in entry.data
         refresh.assert_not_awaited()
 
-        device = dr.async_get(hass).async_get_device({(DOMAIN, entry.entry_id)})
+        device = dr.async_get(hass).async_get_device_by_identifier(
+            (DOMAIN, entry.entry_id), entry.entry_id
+        )
         assert device.name == "GLS Germany"
         assert await hass.config_entries.async_unload(entry.entry_id)
 
