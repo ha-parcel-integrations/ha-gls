@@ -55,6 +55,7 @@ A custom Home Assistant integration that tracks your GLS parcels in Austria, Bel
   [organisation discussion](https://github.com/ha-parcel-integrations/.github/discussions/new/choose)
   for requesting another country
 
+<!-- ha-marketplace:exclude-start -->
 ## Installation
 
 ### Marketplace (recommended)
@@ -71,6 +72,7 @@ Or click the button below to open it directly in the Marketplace:
 
 1. Copy the `gls` folder into your `config/custom_components/` directory
 2. Restart Home Assistant
+<!-- ha-marketplace:exclude-end -->
 
 ## Configuration
 
