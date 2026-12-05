@@ -301,6 +301,7 @@ _STATUS_TEXT_MAP: dict[str, ParcelStatus] = {
     "nicht an GLS übergeben.": ParcelStatus.REGISTERED,
     "Das Paket wurde durch GLS übernommen.": ParcelStatus.IN_TRANSIT,
     "Das Paket ist im Paketzentrum eingetroffen.": ParcelStatus.IN_TRANSIT,
+    "Das Paket wurde erfolgreich zugestellt.": ParcelStatus.DELIVERED,
 }
 
 # A `DELIVERED_TO_*` member mentioning one of these is the ParcelShop variant

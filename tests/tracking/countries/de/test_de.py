@@ -958,9 +958,10 @@ def test_unconfirmed_text_stays_unknown():
         ),
         ("Das Paket wurde durch GLS übernommen.", ParcelStatus.IN_TRANSIT),
         ("Das Paket ist im Paketzentrum eingetroffen.", ParcelStatus.IN_TRANSIT),
+        ("Das Paket wurde erfolgreich zugestellt.", ParcelStatus.DELIVERED),
     ],
 )
-def test_confirmed_in_flight_texts_map_without_pairing_log(caplog, text, expected):
+def test_confirmed_texts_map_without_pairing_log(caplog, text, expected):
     raw = delivered_sample_de()
     raw["deliveredAt"] = None
     raw["latestStatusText"] = text
