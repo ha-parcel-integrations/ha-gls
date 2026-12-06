@@ -233,6 +233,30 @@ def test_unparseable_delivery_time_is_none():
     assert parcel["delivered_at"] is None
 
 
+def test_back_at_depot_is_a_problem_not_out_for_delivery():
+    # The scan sequence of a real parcel (2026-12-05): loaded for delivery,
+    # then back at the depot with the next attempt planned for Monday.
+    parcel = normalize_parcel_nl(
+        _nl_raw(
+            state=5,
+            scans=[
+                {"dateTime": "2099-12-05T06:39:13.001", "state": 2},
+                {"dateTime": "2099-12-05T07:59:38", "state": 3},
+                {"dateTime": "2099-12-05T15:51:27", "state": 5},
+            ],
+            deliveryStatus={
+                "etaTimestampMin": "2099-12-07T12:00:00",
+                "etaTimestampMax": "2099-12-07T15:00:00",
+            },
+        ),
+        include_history=True,
+    )
+    assert parcel["status"] == ParcelStatus.PROBLEM
+    assert parcel["delivered"] is False
+    assert parcel["planned_from"] == "2099-12-07T12:00:00+01:00"
+    assert [e["status"] for e in parcel["history"]][-1] == ParcelStatus.PROBLEM
+
+
 def test_unmapped_state_falls_back_to_the_newest_mappable_scan(caplog):
     raw = _nl_raw(
         state=99,

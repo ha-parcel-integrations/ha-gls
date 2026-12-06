@@ -94,6 +94,13 @@ _STATE_MAP: dict[int, ParcelStatus] = {
     2: ParcelStatus.IN_TRANSIT,  # Aangekomen op GLS depot
     3: ParcelStatus.OUT_FOR_DELIVERY,  # Onderweg - geladen voor aflevering
     4: ParcelStatus.DELIVERED,  # Afgeleverd
+    # Captured on a real parcel (2026-12-05): eventNo 35 / reasonNo 260,
+    # "Terug op depot - aflevering gepland voor eerstvolgende werkdag". The
+    # delivery round failed and the parcel goes out again next working day.
+    # A problem, as the group leaf maps GLS's own NOTDELIVERED; the ETA window
+    # for the next attempt stays. Unmapped, it fell back to the older state-3
+    # scan and reported out_for_delivery until the next round.
+    5: ParcelStatus.PROBLEM,
 }
 
 # Points at the pre-filled issue template rather than a blank form, so a
