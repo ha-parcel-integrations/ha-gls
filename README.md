@@ -277,7 +277,7 @@ below — use these in automations rather than GLS' raw Dutch strings.
 | `at_pickup_point` | Arrived at a ParcelShop, ready to collect | (mapped once observed) |
 | `delivered` | Handed over | 4 (Afgeleverd) |
 | `returning` | On the way back to the sender | (mapped once observed) |
-| `problem` | Carrier reports an exception | (mapped once observed) |
+| `problem` | Carrier reports an exception | 5 (Terug op depot - aflevering gepland voor eerstvolgende werkdag) |
 | `unknown` | A state we have not mapped yet | anything else — logged once at warning level with a ready-to-paste issue link |
 
 ## Events
