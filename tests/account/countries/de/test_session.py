@@ -648,3 +648,27 @@ def test_a_missing_status_is_reported_without_the_address(caplog):
     with caplog.at_level(logging.WARNING):
         assert has_verified_address([{"emailAddress": "who@example.test"}]) is False
     assert "who@example.test" not in caplog.text
+
+
+# --- live tracking ---------------------------------------------------------
+
+
+async def test_live_lookup_uses_the_account_bearer_and_the_app_session_id():
+    answer = {"status": {"type": "OUT_FOR_DELIVERY"}}
+    client, session = _api_session([_api_ctx(body=answer)])
+    assert await session.async_get_live("P 1") == answer
+    call = client.get.call_args
+    assert call.args[0].endswith("/rtt/data/countries/de/parcels/P%201")
+    assert call.kwargs["headers"]["Authorization"] == f"Bearer {_jwt()}"
+    assert call.kwargs["headers"]["x-session-id"] == "KMP-APP-Session"
+
+
+@pytest.mark.parametrize("status", [204, 404, 500])
+async def test_live_lookup_without_data_or_failing_is_none(status):
+    _, session = _api_session([_api_ctx(status=status)])
+    assert await session.async_get_live("P1") is None
+
+
+async def test_live_lookup_with_a_body_that_is_no_object_is_none():
+    _, session = _api_session([_api_ctx(body=[1, 2])])
+    assert await session.async_get_live("P1") is None

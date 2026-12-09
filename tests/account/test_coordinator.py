@@ -1,5 +1,6 @@
 """Account discovery uses complete snapshots and the shared parcel lifecycle."""
 
+import dataclasses
 from datetime import UTC, datetime
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
@@ -232,6 +233,19 @@ async def test_account_hands_its_rows_to_live_tracking(hass):
         return_value={},
     ) as live_positions:
         await coordinator._async_update_data()
-    _, entries, raws = live_positions.call_args.args
+    _, entries, raws, live_answers = live_positions.call_args.args
     assert [code for code, _ in entries] == ["EXAMPLE123456"]
     assert raws == {"EXAMPLE123456": row}
+    # Live tracking is off by default: no live lookup is made.
+    assert live_answers == {}
+
+
+async def test_account_live_lookup_goes_through_the_country_row(hass):
+    coordinator, session = account(hass)
+    row = raw_parcel()
+    # Denmark has no live lookup.
+    assert await coordinator._async_fetch_live("EXAMPLE123456", row) is None
+    lookup = AsyncMock(return_value={"status": {}})
+    coordinator._country = dataclasses.replace(coordinator._country, live=lookup)
+    assert await coordinator._async_fetch_live("EXAMPLE123456", row) == {"status": {}}
+    lookup.assert_awaited_once_with(session, row)

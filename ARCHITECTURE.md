@@ -679,6 +679,34 @@ shown. Because no real position has been captured, `driver_position` reads the
 likely shapes and warns once, with field names only, about any other — the
 first real delivery confirms or corrects it.
 
+**Germany: the real-time tracking service, not the details.** The GLS app
+(6.3.4) does not rely on the details' `realTimeTrackingInformation`: once a
+domestic parcel is delivered today it asks a separate service,
+`GET api-backend.glsnxt.com/ecosystem/protected/real-time-tracking-service/v1/rtt/data/countries/de/parcels/{parcelNumber}`
+(`GLS_DE_RTT_URL`), with the same bearer as the parcel backend and the fixed
+header `x-session-id: KMP-APP-Session`, and lets that answer replace the
+details' block. The account inbox rows carry no live block at all, so without
+this lookup an account parcel could never show a driver. The answer is
+`{"status": {"position": {latitude, longitude} | null, "remainingStops",
+"etaTimestampMin", "etaTimestampMax", "type"}}`, `type` one of `UNKNOWN`,
+`BLOCKED`, `OUT_FOR_DELIVERY`, `NOT_DELIVERED`, `DELIVERED`; `204` is "no live
+data". With the option on, `GlsBaseCoordinator._async_live_answers` asks the
+source's `_async_fetch_live` for every parcel `out_for_delivery` (the manual
+hub through `GlsApiClient.async_get_live` → `async_get_rtt_de`, the account
+through the `ACCOUNT_SOURCES` row's `live` → `GlsDeAccountSession.async_get_live`)
+and hands the answers to `_finish_update`. `live_answer_position` lets an
+answer win: a position is shown, a finished round (`DELIVERED`,
+`NOT_DELIVERED`, `BLOCKED`) shows no driver even if the details still carry
+one, and anything else (`UNKNOWN`, no position, no answer) falls back to
+`driver_position`. A lookup never fails the poll: every failure is `None`
+with one debug line naming only the kind of failure. The arrival bounds go to
+the tracker as `eta_from`/`eta_to` (ISO 8601; a naive time is Berlin time);
+their format is unconfirmed, so an unreadable one is dropped and named once.
+Neither the answer nor anything from it reaches `raw`, events, the log or
+diagnostics. Still to confirm on a real delivery: whether the anonymous and
+the account token are both accepted on this `protected/` path, the format of
+the arrival bounds, and how often the position moves.
+
 ## Entities
 
 Same set as DHL, entry-scoped: `sensor` (incoming summary, per-parcel,

@@ -41,6 +41,8 @@ import yarl
 from ....const import (
     CONF_ACCOUNT_REFRESH_TOKEN,
     CONF_ACCOUNT_UID,
+    GLS_DE_RTT_SESSION_ID,
+    GLS_DE_RTT_URL,
     GLS_DE_TRACKINGS_ADD_URL,
 )
 from ...errors import GlsAccountApiError, GlsAccountAuthError
@@ -224,24 +226,33 @@ class GlsDeAccountSession:
         except (ValueError, UnicodeError):
             return None
 
-    async def _api_request(self, url: str, **kwargs: Any) -> Any:
+    async def _api_request(
+        self, url: str, *, extra_headers: dict[str, str] | None = None, **kwargs: Any
+    ) -> Any:
         """One authenticated GET, refreshing a rejected token once."""
         token = await self.async_get_token()
         try:
-            return await self._raw_api(url, token, **kwargs)
+            return await self._raw_api(url, token, extra_headers, **kwargs)
         except GlsDeAccountApiError as err:
             if err.status_code not in _REJECTED_STATUSES:
                 raise
         token = await self.async_get_token(rejected_token=token)
-        return await self._raw_api(url, token, **kwargs)
+        return await self._raw_api(url, token, extra_headers, **kwargs)
 
-    async def _raw_api(self, url: str, token: str, **kwargs: Any) -> Any:
+    async def _raw_api(
+        self,
+        url: str,
+        token: str,
+        extra_headers: dict[str, str] | None = None,
+        **kwargs: Any,
+    ) -> Any:
         """Issue one read-only request with the bearer."""
         headers = {
             "Authorization": f"Bearer {token}",
             "User-Agent": _APP_UA,
             "Accept": "application/json",
             "Accept-Language": _ACCEPT_LANGUAGE,
+            **(extra_headers or {}),
         }
         async with (
             _guarded("GLS Germany request failed"),
@@ -548,6 +559,27 @@ class GlsDeAccountSession:
                     _PAGE_SIZE,
                 )
         return {"items": items, "totalElements": total}
+
+    async def async_get_live(self, parcel_number: str) -> dict | None:
+        """The real-time tracking answer for one parcel, or ``None`` without one.
+
+        The inbox rows carry no live block, so a parcel out for delivery is
+        looked up here, with the account's own token. ``204`` and every
+        failure are ``None``: the lookup is an extra and never fails the poll,
+        and nothing of the answer is logged (it is near the address).
+        """
+        try:
+            body = await self._api_request(
+                GLS_DE_RTT_URL.format(parcel_number=quote(parcel_number, safe="")),
+                extra_headers={"x-session-id": GLS_DE_RTT_SESSION_ID},
+            )
+        except GlsDeAccountApiError as err:
+            if err.status_code != 204:
+                _LOGGER.debug(
+                    "GLS Germany live tracking unavailable (HTTP %s)", err.status_code
+                )
+            return None
+        return body if isinstance(body, dict) else None
 
     async def async_has_verified_address(self) -> bool | None:
         """Whether the account has a verified email address; ``None`` if unknown.

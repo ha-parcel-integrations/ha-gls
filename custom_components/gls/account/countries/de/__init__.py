@@ -195,3 +195,12 @@ async def verified_address_de(session: AccountSession) -> bool | None:
     if not isinstance(session, GlsDeAccountSession):
         return None
     return await session.async_has_verified_address()
+
+
+async def live_de(session: AccountSession, row: dict) -> dict | None:
+    """The real-time tracking answer for one inbox row out for delivery."""
+    number = row.get("parcelNumber")
+    if not isinstance(session, GlsDeAccountSession) or not isinstance(number, str):
+        return None
+    number = number.strip()
+    return await session.async_get_live(number) if number else None

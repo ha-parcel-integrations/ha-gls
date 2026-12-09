@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 from unittest.mock import AsyncMock, MagicMock
 
+import aiohttp
 import pytest
 
 from custom_components.gls.const import GlsApiError, ParcelStatus
@@ -996,3 +997,63 @@ def test_pickup_point_status_without_a_shop_block_is_still_pickup(monkeypatch):
     assert parcel["status"] == ParcelStatus.AT_PICKUP_POINT
     assert parcel["pickup"] is True
     assert parcel["pickup_point"] is None
+
+
+# ---------------------------------------------------------------------------
+# Real-time tracking (live driver lookup)
+# ---------------------------------------------------------------------------
+
+_RTT_ANSWER = {
+    "status": {
+        "position": {"latitude": 50.1, "longitude": 6.1},
+        "remainingStops": 3,
+        "type": "OUT_FOR_DELIVERY",
+    }
+}
+
+
+async def test_rtt_asks_the_live_service_with_the_app_headers():
+    session = _session_with(_ctx(200, _RTT_ANSWER))
+    body = await de_module.async_get_rtt_de(session, _de_session(), "YOXVB8CE")
+    assert body == _RTT_ANSWER
+    call = session.request.call_args_list[0]
+    assert call.args[0] == "GET"
+    assert call.args[1] == de_module.GLS_DE_RTT_URL.format(parcel_number="YOXVB8CE")
+    assert "/protected/real-time-tracking-service/" in call.args[1]
+    assert call.kwargs["headers"]["Authorization"] == "Bearer tok"
+    assert call.kwargs["headers"]["x-session-id"] == "KMP-APP-Session"
+
+
+async def test_rtt_204_is_no_live_data():
+    session = _session_with(_ctx(204))
+    assert await de_module.async_get_rtt_de(session, _de_session(), "P") is None
+
+
+async def test_rtt_refreshes_once_on_401():
+    session = _session_with(_ctx(401), _ctx(200, _RTT_ANSWER))
+    de_session = _de_session()
+    assert await de_module.async_get_rtt_de(session, de_session, "P") == _RTT_ANSWER
+    de_session.async_handle_unauthorized.assert_awaited_once()
+    assert (
+        session.request.call_args_list[1].kwargs["headers"]["Authorization"]
+        == "Bearer tok-refreshed"
+    )
+
+
+@pytest.mark.parametrize("status", [401, 403, 500])
+async def test_rtt_rejection_is_none_and_never_raises(status, caplog):
+    session = _session_with(_ctx(status, {"secret": "value"}), _ctx(status))
+    caplog.set_level("DEBUG")
+    assert await de_module.async_get_rtt_de(session, _de_session(), "P") is None
+    assert "value" not in caplog.text
+
+
+async def test_rtt_transport_and_session_failures_are_none():
+    session = MagicMock()
+    session.request = MagicMock(side_effect=aiohttp.ClientError("boom"))
+    assert await de_module.async_get_rtt_de(session, _de_session(), "P") is None
+    de_session = _de_session()
+    de_session.async_get_token = AsyncMock(
+        side_effect=de_module.GlsDeSessionError("no token")
+    )
+    assert await de_module.async_get_rtt_de(_session_with(), de_session, "P") is None

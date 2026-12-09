@@ -396,6 +396,18 @@ every 2 minutes (`live_poll_interval`, plus a per-install offset in seconds)
 instead of the hot tier. Trackers are removed via the registry after a complete
 poll only (`live_complete`), as DHL does.
 
+**Germany's driver comes from the real-time tracking service.** The details'
+live block is only the fallback and the account inbox has none, so with the
+option on every DE parcel `out_for_delivery` gets one lookup per poll
+(`GLS_DE_RTT_URL`, `x-session-id: KMP-APP-Session`; manual hub:
+`GlsApiClient.async_get_live`, account: the `ACCOUNT_SOURCES` row's `live`).
+`live_answer_position` lets the answer win, and a finished round
+(`DELIVERED`/`NOT_DELIVERED`/`BLOCKED`) hides the driver even if the details
+still carry one. The lookup is an extra: every failure is `None`, never a
+failed poll, and **never ask it without the option** or for a parcel that is
+not out for delivery. Nothing of the answer is logged; the arrival bounds go
+to the tracker only.
+
 ## Parcel contract: window, pickup, delivered
 
 - `delivery_window.py` holds the helpers every country shares (`planned_window`,

@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 import logging
 import math
 from typing import Any
+from zoneinfo import ZoneInfo
+
+from homeassistant.util import dt as dt_util
 
 from .const import ParcelStatus
 
@@ -127,5 +131,83 @@ def driver_position(raw: dict) -> dict | None:
             "latitude": position[0],
             "longitude": position[1],
             "stops_away": _stop_count(live.get("remainingStops")),
+            "eta_from": None,
+            "eta_to": None,
         }
     return None
+
+
+def _warn_shape_once(shape: str) -> None:
+    if shape in _warned_shapes:
+        return
+    _warned_shapes.add(shape)
+    _LOGGER.warning(
+        "GLS sent live tracking data in a form this integration does not read "
+        "yet (%s). Please report the field names (not the values): %s",
+        shape,
+        NEW_ISSUE_URL,
+    )
+
+
+# ``status.type`` of the real-time tracking answer (GLS Germany). A driver is
+# shown only while the parcel is on the round; once it is delivered, not
+# delivered or blocked the answer settles that there is no driver to show,
+# and the details' own live block is not consulted any more.
+_LIVE_SHOWN = "OUT_FOR_DELIVERY"
+_LIVE_ENDED = frozenset({"DELIVERED", "NOT_DELIVERED", "BLOCKED"})
+_LIVE_TYPES = frozenset({_LIVE_SHOWN, "UNKNOWN", *_LIVE_ENDED})
+_BERLIN = ZoneInfo("Europe/Berlin")
+
+
+def _eta(status: dict, field: str) -> str | None:
+    """An arrival bound as ISO 8601; its format is unconfirmed, so read defensively."""
+    value = status.get(field)
+    if value is None:
+        return None
+    parsed: datetime | None = None
+    if isinstance(value, str):
+        try:
+            parsed = dt_util.parse_datetime(value)
+        except ValueError:
+            parsed = None
+    if parsed is None:
+        _warn_shape_once(f"status.{field}: {type(value).__name__}")
+        return None
+    if parsed.tzinfo is None:
+        # Naive German carrier times are Berlin time (as in the details).
+        parsed = parsed.replace(tzinfo=_BERLIN)
+    return parsed.isoformat()
+
+
+def live_answer_position(answer: Any) -> tuple[bool, dict | None]:
+    """Read a carrier's live lookup: ``(settled, position)``.
+
+    ``settled`` is True when the answer decides on its own whether a driver
+    is shown — a position, or a status saying the round is over. Otherwise
+    the caller falls back to the live block of the parcel's own payload.
+    Like ``driver_position``, nothing of the answer is ever logged, only the
+    names and types of fields this does not read.
+    """
+    status = answer.get("status") if isinstance(answer, dict) else None
+    if not isinstance(status, dict):
+        return False, None
+    kind = status.get("type")
+    if kind in _LIVE_ENDED:
+        return True, None
+    if kind not in _LIVE_TYPES:
+        _warn_shape_once(
+            f"status.type: {kind if isinstance(kind, str) else type(kind).__name__}"
+        )
+    if kind != _LIVE_SHOWN or status.get("position") is None:
+        return False, None
+    position = _lat_lon(status["position"])
+    if position is None:
+        _warn_shape_once(f"status.position: {_shape(status['position'])}")
+        return False, None
+    return True, {
+        "latitude": position[0],
+        "longitude": position[1],
+        "stops_away": _stop_count(status.get("remainingStops")),
+        "eta_from": _eta(status, "etaTimestampMin"),
+        "eta_to": _eta(status, "etaTimestampMax"),
+    }

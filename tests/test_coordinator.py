@@ -1,6 +1,7 @@
 """Tests for the shared coordinator polling helpers."""
 
 from datetime import UTC, datetime, timedelta
+from unittest.mock import MagicMock as _Mock
 
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -121,3 +122,7 @@ async def test_base_coordinator_leaves_the_fetch_to_its_source(hass):
     assert coordinator.update_interval == timedelta(minutes=HOT_INTERVAL_MINUTES)
     with pytest.raises(NotImplementedError):
         await coordinator._async_poll()
+
+
+async def test_a_source_without_a_live_lookup_answers_none():
+    assert await GlsBaseCoordinator._async_fetch_live(_Mock(), "P1", {}) is None

@@ -285,6 +285,18 @@ GLS_DE_REGISTER_URL = (
 GLS_DE_VALIDATE_URL = (
     f"https://{GLS_DE_IDENTITY_HOST}/ecosystem/user-service/v1/users/validate"
 )
+# The real-time tracking service the GLS app asks once a German parcel is
+# delivered today: the driver's position, the stops left and an arrival
+# window. Keyed on ``parcelNumber``, with the same bearer as the parcel
+# backend; ``204`` means no live data. The account inbox has no live block at
+# all, and the app lets this answer replace the details' own
+# ``realTimeTrackingInformation`` (GLS app 6.3.4).
+GLS_DE_RTT_URL = (
+    f"https://{GLS_DE_IDENTITY_HOST}/ecosystem/protected/real-time-tracking-service"
+    "/v1/rtt/data/countries/de/parcels/{parcel_number}"
+)
+# The app sends this fixed text, never a real session.
+GLS_DE_RTT_SESSION_ID = "KMP-APP-Session"
 
 # The pan-EU GLS group leaves behind the web tracker — keyless,
 # host-agnostic, and partitioned by the *consignment record*, not by the

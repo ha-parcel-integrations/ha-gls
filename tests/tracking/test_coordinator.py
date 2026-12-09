@@ -598,7 +598,7 @@ def _driving(position) -> dict:
     return sample
 
 
-async def _live_coordinator(hass, payload, *, live_tracking: bool):
+async def _live_coordinator(hass, payload, *, live_tracking: bool, live_answer=None):
     entry = MockConfigEntry(
         domain=DOMAIN,
         options={
@@ -610,6 +610,7 @@ async def _live_coordinator(hass, payload, *, live_tracking: bool):
     entry.add_to_hass(hass)
     client = AsyncMock()
     client.async_get_parcel.return_value = payload
+    client.async_get_live.return_value = live_answer
     coordinator = GlsCoordinator(hass, client, entry)
     parcels = await coordinator._async_update_data()
     return coordinator, parcels
@@ -621,7 +622,13 @@ async def test_live_tracking_shows_the_driver_and_polls_every_two_minutes(hass):
     )
     barcode = parcels[0]["barcode"]
     assert coordinator.live == {
-        barcode: {"latitude": 52.1, "longitude": 5.1, "stops_away": 4}
+        barcode: {
+            "latitude": 52.1,
+            "longitude": 5.1,
+            "stops_away": 4,
+            "eta_from": None,
+            "eta_to": None,
+        }
     }
     assert coordinator.live_complete
     assert coordinator.update_interval == live_poll_interval(
@@ -659,3 +666,88 @@ def test_live_interval_offset_is_stable_and_under_a_minute():
     first = live_poll_interval("entry-a")
     assert first == live_poll_interval("entry-a")
     assert timedelta(minutes=2) <= first < timedelta(minutes=3)
+
+
+_LIVE_ANSWER = {
+    "status": {
+        "type": "OUT_FOR_DELIVERY",
+        "position": {"latitude": 50.1, "longitude": 6.1},
+        "remainingStops": 2,
+        "etaTimestampMin": "2026-12-10T10:00:00+01:00",
+    }
+}
+
+
+async def test_live_lookup_wins_over_the_payload(hass):
+    coordinator, parcels = await _live_coordinator(
+        hass,
+        _driving({"latitude": 52.1, "longitude": 5.1}),
+        live_tracking=True,
+        live_answer=_LIVE_ANSWER,
+    )
+    position = coordinator.live[parcels[0]["barcode"]]
+    assert (position["latitude"], position["longitude"]) == (50.1, 6.1)
+    assert position["stops_away"] == 2
+    assert position["eta_from"] == "2026-12-10T10:00:00+01:00"
+    # Neither the lookup nor its position reaches the published parcel.
+    assert "status" not in parcels[0]["raw"]
+
+
+async def test_a_finished_round_hides_the_driver_from_the_payload(hass):
+    coordinator, _ = await _live_coordinator(
+        hass,
+        _driving({"latitude": 52.1, "longitude": 5.1}),
+        live_tracking=True,
+        live_answer={"status": {"type": "DELIVERED"}},
+    )
+    assert coordinator.live == {}
+
+
+async def test_a_failed_lookup_falls_back_to_the_payload(hass):
+    entry_payload = _driving({"latitude": 52.1, "longitude": 5.1})
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        options={
+            CONF_PARCELS: [{CONF_PARCEL_NO: ACTIVE_NO, CONF_POSTAL_CODE: "1234AB"}],
+            CONF_LIVE_TRACKING: True,
+        },
+        unique_id=DOMAIN,
+    )
+    entry.add_to_hass(hass)
+    client = AsyncMock()
+    client.async_get_parcel.return_value = entry_payload
+    client.async_get_live.side_effect = RuntimeError("boom")
+    coordinator = GlsCoordinator(hass, client, entry)
+    parcels = await coordinator._async_update_data()
+    assert coordinator.live[parcels[0]["barcode"]]["latitude"] == 52.1
+
+
+async def test_no_live_lookup_without_the_option(hass):
+    coordinator, _ = await _live_coordinator(
+        hass, _driving({"latitude": 52.1, "longitude": 5.1}), live_tracking=False
+    )
+    coordinator._client.async_get_live.assert_not_called()
+
+
+class _NotAnError(BaseException):
+    """Stands in for a cancellation: never swallowed as a failed lookup."""
+
+
+async def test_a_cancelled_lookup_is_not_swallowed(hass):
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        options={
+            CONF_PARCELS: [{CONF_PARCEL_NO: ACTIVE_NO, CONF_POSTAL_CODE: "1234AB"}],
+            CONF_LIVE_TRACKING: True,
+        },
+        unique_id=DOMAIN,
+    )
+    entry.add_to_hass(hass)
+    client = AsyncMock()
+    client.async_get_parcel.return_value = _driving(
+        {"latitude": 52.1, "longitude": 5.1}
+    )
+    client.async_get_live.side_effect = _NotAnError
+    coordinator = GlsCoordinator(hass, client, entry)
+    with pytest.raises(_NotAnError):
+        await coordinator._async_update_data()

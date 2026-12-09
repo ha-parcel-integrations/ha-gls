@@ -261,11 +261,16 @@ class GlsCoordinator(GlsBaseCoordinator):
         self._delivered_codes = {
             parcel_no for parcel_no, p in entries if p["delivered"]
         }
+        raws = {
+            parcel_no: raw for raw, _postal_code, parcel_no in raws_by_number.values()
+        }
         return self._finish_update(
             entries,
             successful=not pairs_to_fetch or errors < len(pairs_to_fetch),
-            raws={
-                parcel_no: raw
-                for raw, _postal_code, parcel_no in raws_by_number.values()
-            },
+            raws=raws,
+            live_answers=await self._async_live_answers(entries, raws),
         )
+
+    async def _async_fetch_live(self, code: str, raw: dict) -> dict | None:
+        """The hub's country transport decides whether it has a live lookup."""
+        return await self._client.async_get_live(raw)
