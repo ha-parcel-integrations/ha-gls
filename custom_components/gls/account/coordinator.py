@@ -60,7 +60,10 @@ class GlsAccountCoordinator(GlsBaseCoordinator):
             for number, raw in items
         ]
         return self._finish_update(
-            entries, successful=True, discovery_minutes=MID_INTERVAL_MINUTES
+            entries,
+            successful=True,
+            discovery_minutes=MID_INTERVAL_MINUTES,
+            raws=dict(items),
         )
 
     async def _async_sync_address_issue(self) -> None:

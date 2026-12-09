@@ -132,7 +132,11 @@
         "data": {
           "delivered_filter_type": "Toimitetut paketit: suodata perusteella",
           "delivered_filter_amount": "Toimitetut paketit: määrä",
-          "include_history": "Sisällytä tilahistoria"
+          "include_history": "Sisällytä tilahistoria",
+          "live_tracking": "Seuraa kuljettajaa kartalla"
+        },
+        "data_description": {
+          "live_tracking": "Toimituspäivänä näyttää kartalla kunkin paketin tuovan GLS-pakettiauton, kun GLS seuraa sitä reaaliajassa (yksi device tracker pakettia kohden; tarkistus 2 minuutin välein, kun auto näkyy). Oletuksena pois päältä: auton sijainti tulee lähelle osoitettasi."
         }
       }
     },
@@ -243,6 +247,11 @@
     "calendar": {
       "deliveries": {
         "name": "Toimitukset"
+      }
+    },
+    "device_tracker": {
+      "driver": {
+        "name": "Kuljettaja {barcode}"
       }
     },
     "sensor": {

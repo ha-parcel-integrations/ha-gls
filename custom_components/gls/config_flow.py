@@ -28,6 +28,7 @@ from .const import (
     CONF_DELIVERED_FILTER_AMOUNT,
     CONF_DELIVERED_FILTER_TYPE,
     CONF_INCLUDE_HISTORY,
+    CONF_LIVE_TRACKING,
     CONF_PARCEL_NO,
     CONF_PARCELS,
     CONF_POSTAL_CODE,
@@ -37,6 +38,7 @@ from .const import (
     DEFAULT_DELIVERED_FILTER_AMOUNT,
     DEFAULT_DELIVERED_FILTER_TYPE,
     DEFAULT_INCLUDE_HISTORY,
+    DEFAULT_LIVE_TRACKING,
     DOMAIN,
     REQUEST_COUNTRY_URL,
     SOURCE_ACCOUNT,
@@ -485,6 +487,7 @@ class GlsOptionsFlowHandler(OptionsFlow):
                         user_input[CONF_DELIVERED_FILTER_AMOUNT]
                     ),
                     CONF_INCLUDE_HISTORY: bool(user_input[CONF_INCLUDE_HISTORY]),
+                    CONF_LIVE_TRACKING: bool(user_input[CONF_LIVE_TRACKING]),
                 },
             )
 
@@ -521,6 +524,10 @@ class GlsOptionsFlowHandler(OptionsFlow):
                         default=current.get(
                             CONF_INCLUDE_HISTORY, DEFAULT_INCLUDE_HISTORY
                         ),
+                    ): selector.BooleanSelector(),
+                    vol.Required(
+                        CONF_LIVE_TRACKING,
+                        default=current.get(CONF_LIVE_TRACKING, DEFAULT_LIVE_TRACKING),
                     ): selector.BooleanSelector(),
                 }
             ),

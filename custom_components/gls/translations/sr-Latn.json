@@ -132,7 +132,11 @@
         "data": {
           "delivered_filter_type": "Dostavljeni paketi: filtriraj po",
           "delivered_filter_amount": "Dostavljeni paketi: količina",
-          "include_history": "Uključi istoriju statusa"
+          "include_history": "Uključi istoriju statusa",
+          "live_tracking": "Prati dostavljača na mapi"
+        },
+        "data_description": {
+          "live_tracking": "Na dan dostave prikazuje na mapi GLS vozilo koje donosi svaki paket dok ga GLS prati uživo (jedan device tracker po paketu; provera na svaka 2 minuta dok se vozilo prikazuje). Podrazumevano isključeno: položaj vozila dolazi blizu vaše adrese."
         }
       }
     },
@@ -243,6 +247,11 @@
     "calendar": {
       "deliveries": {
         "name": "Dostave"
+      }
+    },
+    "device_tracker": {
+      "driver": {
+        "name": "Dostavljač {barcode}"
       }
     },
     "sensor": {

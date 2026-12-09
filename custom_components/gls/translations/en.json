@@ -132,7 +132,11 @@
         "data": {
           "delivered_filter_type": "Delivered parcels: filter by",
           "delivered_filter_amount": "Delivered parcels: amount",
-          "include_history": "Include status history"
+          "include_history": "Include status history",
+          "live_tracking": "Follow the driver on the map"
+        },
+        "data_description": {
+          "live_tracking": "On the delivery day, show the GLS van bringing each parcel on the map while GLS tracks it live (a device tracker per parcel; checked every 2 minutes while a van is shown). Off by default: the van's position comes near your address."
         }
       }
     },
@@ -243,6 +247,11 @@
     "calendar": {
       "deliveries": {
         "name": "Deliveries"
+      }
+    },
+    "device_tracker": {
+      "driver": {
+        "name": "Driver {barcode}"
       }
     },
     "sensor": {

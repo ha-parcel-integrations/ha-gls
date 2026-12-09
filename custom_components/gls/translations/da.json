@@ -132,7 +132,11 @@
         "data": {
           "delivered_filter_type": "Leverede pakker: filtrer efter",
           "delivered_filter_amount": "Leverede pakker: antal",
-          "include_history": "Medtag statushistorik"
+          "include_history": "Medtag statushistorik",
+          "live_tracking": "Følg chaufføren på kortet"
+        },
+        "data_description": {
+          "live_tracking": "På leveringsdagen vises den GLS-varevogn, der bringer hver pakke, på kortet, mens GLS sporer den live (én device tracker pr. pakke; tjekkes hvert 2. minut, mens en varevogn vises). Slået fra som standard: varevognens position kommer tæt på din adresse."
         }
       }
     },
@@ -243,6 +247,11 @@
     "calendar": {
       "deliveries": {
         "name": "Leveringer"
+      }
+    },
+    "device_tracker": {
+      "driver": {
+        "name": "Chauffør {barcode}"
       }
     },
     "sensor": {

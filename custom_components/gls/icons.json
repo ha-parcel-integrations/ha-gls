@@ -10,6 +10,11 @@
         "default": "mdi:truck-delivery-outline"
       }
     },
+    "device_tracker": {
+      "driver": {
+        "default": "mdi:truck-delivery"
+      }
+    },
     "sensor": {
       "incoming_parcels": {
         "default": "mdi:package-variant-closed"

@@ -670,15 +670,22 @@ DE `realTimeTrackingInformation` carry the driver's position and
 `remainingStops`. `live_delivery.with_stops_away` drops the position from the
 published `raw` and adds `raw.stops_away` (only while `out_for_delivery`; NL
 sends `remainingStops: 0` outside a round). Neither block has been seen
-populated: NL only with a `null` position, DE not at all. An opt-in driver
-`device_tracker` follows once a real position is captured.
+populated: NL only with a `null` position, DE not at all. The opt-in
+`live_tracking` option (off by default) adds a driver `device_tracker` per
+parcel: the coordinators hand `_finish_update` each entry's unpublished
+payload, `driver_position` reads the position for a parcel out for delivery
+into `coordinator.live`, and the hub polls every 2 minutes while a driver is
+shown. Because no real position has been captured, `driver_position` reads the
+likely shapes and warns once, with field names only, about any other — the
+first real delivery confirms or corrects it.
 
 ## Entities
 
 Same set as DHL, entry-scoped: `sensor` (incoming summary, per-parcel,
 `next_delivery`, `en_route_to_pickup_point`, `awaiting_pickup`,
 `delivered_parcels`, diagnostic `last_update`), `button` (refresh), `calendar`
-(deliveries, read-only, enabled by default), and device triggers.
+(deliveries, read-only, enabled by default), `device_tracker` (the driver per
+parcel, only with `live_tracking` on), and device triggers.
 
 ## Adding a country
 

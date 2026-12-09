@@ -41,7 +41,12 @@ class ParcelStatus(StrEnum):
     UNKNOWN = "unknown"  # Raw status we have not mapped yet
 
 
-PLATFORMS = [Platform.BUTTON, Platform.CALENDAR, Platform.SENSOR]
+PLATFORMS = [
+    Platform.BUTTON,
+    Platform.CALENDAR,
+    Platform.DEVICE_TRACKER,
+    Platform.SENSOR,
+]
 
 # Every optional key the parcel contract defines. CAPABILITIES below must be a
 # subset of this — it exists so a typo in CAPABILITIES fails a test instead of
@@ -780,3 +785,14 @@ DEFAULT_INCLUDE_HISTORY = False
 # Cap each parcel's history to the most recent N events so the attribute
 # stays well under HA's ~16 KB state-attribute limit.
 HISTORY_MAX_EVENTS = 20
+
+# Opt-in: follow the driver bringing a parcel on the map while GLS tracks the
+# delivery round live (a device tracker per parcel). Off by default: the
+# position comes near the recipient's address.
+CONF_LIVE_TRACKING = "live_tracking"
+DEFAULT_LIVE_TRACKING = False
+# While a driver is shown, poll this often instead of the hot tier, plus a
+# per-install offset of under a minute (the minute-scale stagger would stretch
+# two minutes by up to seven).
+LIVE_INTERVAL_MINUTES = 2
+LIVE_STAGGER_SECONDS = 60

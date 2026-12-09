@@ -40,6 +40,7 @@ A custom Home Assistant integration that tracks your GLS parcels in Austria, Bel
 - Per-parcel sensor per tracked shipment, with full status details as attributes
 - Incoming, next-delivery, en-route and awaiting-pickup summary sensors
 - Delivered-parcels sensor and an optional per-parcel status history timeline
+- Optional: follow the driver bringing a parcel on the map while GLS tracks the round live (Netherlands, Germany)
 - Weight and dimensions where GLS provides them
 - Automatic lifecycle management — per-parcel sensors appear and disappear
   as parcels move through delivery
@@ -184,12 +185,13 @@ Click **Configure** on the integration card — a menu with two pages:
 | Page | Description |
 |---|---|
 | Parcels | Your tracked codes as one editable list — add or remove any number, then save. |
-| Settings | Delivered-parcel retention and status history, described below. |
+| Settings | Delivered-parcel retention, status history and live driver tracking, described below. |
 
 | Setting (on the Settings page) | Description |
 |---|---|
 | Delivered parcels: filter by / amount | Keep delivered parcels in the delivered sensor for the last N **days**, or keep only the N most recent (**parcels**). Default: 7 days. Parcels stay tracked — this only controls the sensor. |
 | Include status history | Add a per-parcel status history attribute. **Off by default.** |
+| Follow the driver on the map | A `device_tracker` per parcel out for delivery that shows the GLS driver on the map while GLS tracks the round live (Netherlands, Germany), checked every 2 minutes while a driver is shown. **Off by default:** the position comes near your address. |
 
 ## Dynamic polling
 
@@ -202,6 +204,8 @@ what your tracked parcels are actually doing:
 - **Hot (every 15 minutes)** — while any tracked parcel is out for delivery
   today, starting an hour before its delivery window opens (or immediately if
   no window is known yet).
+- **Live (every 2 minutes)** — only with **Follow the driver on the map** on,
+  while a driver is shown.
 - **Normal (every 45 minutes)** — for anything else still on its way.
 - **Fully paused** — once every tracked parcel has been delivered, or nothing
   is tracked at all, polling stops until you add a parcel back (adding one
@@ -229,6 +233,7 @@ friendly-name pattern (with multiple hubs each carries its own postcode):
 | `GLS (postcode) Delivered parcels` | Recently delivered tracked parcels (retention configurable) |
 | `GLS (postcode) Deliveries` | Read-only calendar of expected deliveries, no extra API calls |
 | `GLS (postcode) Last successful update` | Diagnostic timestamp of the last successful poll |
+| `GLS (postcode) Driver <number>` | Only with **Follow the driver on the map** on: the driver bringing a parcel, while GLS tracks the round live; attributes `stops_remaining` and `next_stop` |
 
 A **`GLS (postcode) Deliveries`** calendar entity is also created, showing
 expected delivery dates for active parcels — read-only, no extra API calls.
@@ -262,7 +267,7 @@ sensor attribute uses the same carrier-agnostic shape regardless:
 | `history` | list \| null | Ordered status timeline (oldest → newest), each `{timestamp, status, raw_status}`. `null` unless the **status history** option is enabled — see [Options](#options). |
 | `raw` | dict | The original GLS API payload |
 
-While a parcel is out for delivery, `raw.stops_away` is the number of stops the driver has left before yours (Netherlands and Germany), for example to be notified when the driver is close. It is `null` at any other time. The driver's position is never in `raw`.
+While a parcel is out for delivery, `raw.stops_away` is the number of stops the driver has left before yours (Netherlands and Germany), for example to be notified when the driver is close. It is `null` at any other time. The driver's position is never in `raw`; with **Follow the driver on the map** on it goes only to the driver's `device_tracker`. No populated position has been seen yet: if GLS sends one in a form the integration does not read, it logs one warning with the field names (never the values) and a link to report them.
 
 ## Parcel status reference
 

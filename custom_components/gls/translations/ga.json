@@ -132,7 +132,11 @@
         "data": {
           "delivered_filter_type": "Pacáistí seachadta: scag de réir",
           "delivered_filter_amount": "Pacáistí seachadta: méid",
-          "include_history": "Cuir stair na stádas san áireamh"
+          "include_history": "Cuir stair na stádas san áireamh",
+          "live_tracking": "Lean an tiománaí ar an léarscáil"
+        },
+        "data_description": {
+          "live_tracking": "Ar lá an tseachadta, taispeáin ar an léarscáil an veain GLS atá ag tabhairt gach beartán, fad is atá GLS á rianú beo (rianaire gléis amháin in aghaidh an bheartáin; seiceáil gach 2 nóiméad fad is a thaispeántar veain). As de réir réamhshocraithe: tagann suíomh na veaine gar do do sheoladh."
         }
       }
     },
@@ -243,6 +247,11 @@
     "calendar": {
       "deliveries": {
         "name": "Seachadtaí"
+      }
+    },
+    "device_tracker": {
+      "driver": {
+        "name": "Tiománaí {barcode}"
       }
     },
     "sensor": {

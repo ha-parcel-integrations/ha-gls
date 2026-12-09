@@ -132,7 +132,11 @@
         "data": {
           "delivered_filter_type": "Doručené zásilky: filtrovat podle",
           "delivered_filter_amount": "Doručené zásilky: počet",
-          "include_history": "Zahrnout historii stavu"
+          "include_history": "Zahrnout historii stavu",
+          "live_tracking": "Sledovat kurýra na mapě"
+        },
+        "data_description": {
+          "live_tracking": "V den doručení zobrazí na mapě dodávku GLS, která veze jednotlivé zásilky, dokud ji GLS sleduje živě (jeden device tracker na zásilku; kontrola každé 2 minuty, dokud je dodávka zobrazena). Ve výchozím stavu vypnuto: poloha dodávky se blíží vaší adrese."
         }
       }
     },
@@ -243,6 +247,11 @@
     "calendar": {
       "deliveries": {
         "name": "Doručení"
+      }
+    },
+    "device_tracker": {
+      "driver": {
+        "name": "Kurýr {barcode}"
       }
     },
     "sensor": {

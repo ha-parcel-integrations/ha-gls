@@ -132,7 +132,11 @@
         "data": {
           "delivered_filter_type": "Colis livrés : filtrer par",
           "delivered_filter_amount": "Colis livrés : quantité",
-          "include_history": "Inclure l'historique des statuts"
+          "include_history": "Inclure l'historique des statuts",
+          "live_tracking": "Suivre le livreur sur la carte"
+        },
+        "data_description": {
+          "live_tracking": "Le jour de la livraison, affiche sur la carte la camionnette GLS qui apporte chaque colis tant que GLS la suit en direct (un device tracker par colis ; vérification toutes les 2 minutes tant qu'une camionnette est affichée). Désactivé par défaut : la position de la camionnette s'approche de votre adresse."
         }
       }
     },
@@ -243,6 +247,11 @@
     "calendar": {
       "deliveries": {
         "name": "Livraisons"
+      }
+    },
+    "device_tracker": {
+      "driver": {
+        "name": "Livreur {barcode}"
       }
     },
     "sensor": {

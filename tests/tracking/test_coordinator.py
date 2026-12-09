@@ -14,6 +14,7 @@ from custom_components.gls.const import (
     CONF_COUNTRY,
     CONF_DELIVERED_FILTER_AMOUNT,
     CONF_DELIVERED_FILTER_TYPE,
+    CONF_LIVE_TRACKING,
     CONF_PARCEL_NO,
     CONF_PARCELS,
     CONF_POSTAL_CODE,
@@ -24,6 +25,7 @@ from custom_components.gls.const import (
     STAGGER_MINUTES,
     ParcelStatus,
 )
+from custom_components.gls.coordinator import live_poll_interval
 from custom_components.gls.parcels import sort_parcels_by_ts
 from custom_components.gls.tracking.api import GlsApiError
 from custom_components.gls.tracking.coordinator import GlsCoordinator
@@ -583,3 +585,77 @@ async def test_a_parcel_the_delivered_list_leaves_out_still_fires_delivered(hass
 
     assert sorted(e.data["barcode"] for e in delivered) == sorted([first, second])
     assert len(coordinator.delivered) == 1
+
+
+# ---------------------------------------------------------------------------
+# Live tracking (opt-in driver position for the device tracker)
+# ---------------------------------------------------------------------------
+
+
+def _driving(position) -> dict:
+    sample = active_sample()
+    sample["deliveryStatus"].update(driverPosition=position, remainingStops=4)
+    return sample
+
+
+async def _live_coordinator(hass, payload, *, live_tracking: bool):
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        options={
+            CONF_PARCELS: [{CONF_PARCEL_NO: ACTIVE_NO, CONF_POSTAL_CODE: "1234AB"}],
+            CONF_LIVE_TRACKING: live_tracking,
+        },
+        unique_id=DOMAIN,
+    )
+    entry.add_to_hass(hass)
+    client = AsyncMock()
+    client.async_get_parcel.return_value = payload
+    coordinator = GlsCoordinator(hass, client, entry)
+    parcels = await coordinator._async_update_data()
+    return coordinator, parcels
+
+
+async def test_live_tracking_shows_the_driver_and_polls_every_two_minutes(hass):
+    coordinator, parcels = await _live_coordinator(
+        hass, _driving({"latitude": 52.1, "longitude": 5.1}), live_tracking=True
+    )
+    barcode = parcels[0]["barcode"]
+    assert coordinator.live == {
+        barcode: {"latitude": 52.1, "longitude": 5.1, "stops_away": 4}
+    }
+    assert coordinator.live_complete
+    assert coordinator.update_interval == live_poll_interval(
+        coordinator.config_entry.entry_id
+    )
+    assert timedelta(minutes=2) <= coordinator.update_interval < timedelta(minutes=3)
+    # The position never reaches the published parcel.
+    assert "driverPosition" not in parcels[0]["raw"]["deliveryStatus"]
+
+
+async def test_live_tracking_is_off_by_default(hass):
+    coordinator, _ = await _live_coordinator(
+        hass, _driving({"latitude": 52.1, "longitude": 5.1}), live_tracking=False
+    )
+    assert coordinator.live == {}
+    assert coordinator.current_tier_minutes == HOT_INTERVAL_MINUTES
+    assert coordinator.update_interval != live_poll_interval(
+        coordinator.config_entry.entry_id
+    )
+
+
+async def test_live_tracking_needs_a_parcel_out_for_delivery(hass):
+    sample = delivered_sample()
+    sample["deliveryStatus"] = {"driverPosition": {"latitude": 52.1, "longitude": 5.1}}
+    coordinator, _ = await _live_coordinator(hass, sample, live_tracking=True)
+    assert coordinator.live == {}
+
+
+async def test_live_tracking_without_a_position_shows_nothing(hass):
+    coordinator, _ = await _live_coordinator(hass, _driving(None), live_tracking=True)
+    assert coordinator.live == {}
+
+
+def test_live_interval_offset_is_stable_and_under_a_minute():
+    first = live_poll_interval("entry-a")
+    assert first == live_poll_interval("entry-a")
+    assert timedelta(minutes=2) <= first < timedelta(minutes=3)

@@ -262,5 +262,10 @@ class GlsCoordinator(GlsBaseCoordinator):
             parcel_no for parcel_no, p in entries if p["delivered"]
         }
         return self._finish_update(
-            entries, successful=not pairs_to_fetch or errors < len(pairs_to_fetch)
+            entries,
+            successful=not pairs_to_fetch or errors < len(pairs_to_fetch),
+            raws={
+                parcel_no: raw
+                for raw, _postal_code, parcel_no in raws_by_number.values()
+            },
         )

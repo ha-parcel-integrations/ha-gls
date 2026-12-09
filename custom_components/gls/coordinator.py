@@ -19,10 +19,14 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_INCLUDE_HISTORY,
+    CONF_LIVE_TRACKING,
     DEFAULT_INCLUDE_HISTORY,
+    DEFAULT_LIVE_TRACKING,
     DOMAIN,
     HOT_INTERVAL_MINUTES,
     HOT_LOOKAHEAD_HOURS,
+    LIVE_INTERVAL_MINUTES,
+    LIVE_STAGGER_SECONDS,
     MID_INTERVAL_MINUTES,
     QUIET_WINDOW_END_HOUR,
     QUIET_WINDOW_START_HOUR,
@@ -30,6 +34,7 @@ from .const import (
     ParcelStatus,
 )
 from .contents import ContentsStore, normalize_code
+from .live_delivery import driver_position
 from .parcels import _apply_delivered_filter, sort_parcels_by_ts
 
 _LOGGER = logging.getLogger(__name__)
@@ -39,6 +44,14 @@ def _stagger_minutes(entry_id: str) -> int:
     """Deterministic per-install offset, stable across restarts."""
     digest = hashlib.sha256(entry_id.encode()).hexdigest()
     return int(digest, 16) % STAGGER_MINUTES
+
+
+def live_poll_interval(entry_id: str) -> timedelta:
+    """The interval while a driver is shown, with a per-install offset in seconds."""
+    digest = hashlib.sha256(entry_id.encode()).hexdigest()
+    return timedelta(
+        minutes=LIVE_INTERVAL_MINUTES, seconds=int(digest, 16) % LIVE_STAGGER_SECONDS
+    )
 
 
 def _in_quiet_window(moment: datetime) -> bool:
@@ -159,6 +172,14 @@ class GlsBaseCoordinator(DataUpdateCoordinator[list[dict]]):
         # diagnostics. None before the first refresh, and whenever polling is
         # fully suspended (nothing tracked, or everything delivered).
         self._current_tier_minutes: int | None = None
+        # barcode -> where the driver bringing it is (``driver_position``), for
+        # the parcels out for delivery that GLS tracks live. Empty unless the
+        # live-tracking option is on. Kept out of ``raw``, events, the log and
+        # diagnostics: only the device trackers read it.
+        self.live: dict[str, dict] = {}
+        # False after a poll that could not fetch everything: a parcel missing
+        # from an incomplete ``live`` may still be on the van.
+        self.live_complete = True
 
     @property
     def current_tier_minutes(self) -> int | None:
@@ -187,6 +208,13 @@ class GlsBaseCoordinator(DataUpdateCoordinator[list[dict]]):
         if device is not None:
             self._cached_device_id = device.id
         return self._cached_device_id
+
+    @property
+    def _live_tracking(self) -> bool:
+        """Whether the opt-in live-tracking option is enabled."""
+        return bool(
+            self.config_entry.options.get(CONF_LIVE_TRACKING, DEFAULT_LIVE_TRACKING)
+        )
 
     @property
     def _include_history(self) -> bool:
@@ -238,8 +266,13 @@ class GlsBaseCoordinator(DataUpdateCoordinator[list[dict]]):
         *,
         successful: bool,
         discovery_minutes: int | None = None,
+        raws: dict[str, dict] | None = None,
     ) -> list[dict]:
-        """Publish a complete normalized snapshot using the shared parcel lifecycle."""
+        """Publish a complete normalized snapshot using the shared parcel lifecycle.
+
+        ``raws`` maps each entry's code to the payload it was normalized from;
+        only the live-tracking option reads the driver's position from it.
+        """
         for code, parcel in entries:
             self._apply_contents(parcel, code)
         self._parcel_codes = {id(parcel): code for code, parcel in entries}
@@ -277,6 +310,9 @@ class GlsBaseCoordinator(DataUpdateCoordinator[list[dict]]):
         if successful:
             self.last_success_time = datetime.now(UTC)
 
+        self.live = self._live_positions(entries, raws or {})
+        self.live_complete = successful
+
         now = dt_util.now()
         self._current_tier_minutes = (
             _hottest_tier_minutes(normalized_active, now) or discovery_minutes
@@ -284,8 +320,32 @@ class GlsBaseCoordinator(DataUpdateCoordinator[list[dict]]):
         self.update_interval = _next_update_interval(
             now, self._current_tier_minutes, self.config_entry.entry_id
         )
+        if self.live:
+            # The driver's position is the point of the option; at the hot
+            # tier it would only jump every quarter of an hour.
+            self.update_interval = live_poll_interval(self.config_entry.entry_id)
 
         return normalized_active
+
+    def _live_positions(
+        self, entries: list[tuple[str, dict]], raws: dict[str, dict]
+    ) -> dict[str, dict]:
+        """Where the driver is for each parcel out for delivery, with the option on."""
+        if not self._live_tracking:
+            return {}
+        live: dict[str, dict] = {}
+        for code, parcel in entries:
+            barcode = parcel.get("barcode")
+            raw = raws.get(code)
+            if (
+                not barcode
+                or raw is None
+                or parcel["status"] != ParcelStatus.OUT_FOR_DELIVERY
+            ):
+                continue
+            if (position := driver_position(raw)) is not None:
+                live[barcode] = position
+        return live
 
     def _fire_change_events(self, parcels: list[dict]) -> None:
         """Fire registered / status-changed / delivered / delivery-time events.

@@ -383,8 +383,18 @@ data, unrecorded) — don't surface them elsewhere.
 **The driver's position never reaches `raw`.** `live_delivery.with_stops_away`
 drops it (NL `deliveryStatus.driverPosition`, DE
 `realTimeTrackingInformation.position`) and publishes `raw.stops_away` from
-`remainingStops` while out for delivery. A future driver `device_tracker` is
-opt-in and reads the position from the unpublished payload.
+`remainingStops` while out for delivery. The opt-in `live_tracking` option
+(off by default, every source) feeds a driver `device_tracker` per parcel:
+`GlsBaseCoordinator._finish_update` gets each entry's unpublished payload
+(`raws`), and `live_delivery.driver_position` reads the position only for a
+parcel `out_for_delivery` into `coordinator.live` — never into events, the log
+or diagnostics. No populated position has been seen, so `driver_position`
+accepts the likely shapes (a mapping with `latitude`/`lat` and
+`longitude`/`lon`/`lng`, or a `[lat, lon]` pair) and warns once per unread
+shape with its keys, never its values. While `live` is not empty the hub polls
+every 2 minutes (`live_poll_interval`, plus a per-install offset in seconds)
+instead of the hot tier. Trackers are removed via the registry after a complete
+poll only (`live_complete`), as DHL does.
 
 ## Parcel contract: window, pickup, delivered
 
@@ -446,7 +456,8 @@ opt-in and reads the position from the unpublished payload.
 
 `sensor` (incoming summary + per-parcel + next_delivery + en_route_to_pickup_point
 + awaiting_pickup + delivered_parcels + diagnostic `last_update`), `button`
-(refresh), `calendar` (deliveries, read-only, enabled by default), device
+(refresh), `calendar` (deliveries, read-only, enabled by default),
+`device_tracker` (driver per parcel, only with `live_tracking` on), device
 triggers.
 
 ## Running tests

@@ -132,7 +132,11 @@
         "data": {
           "delivered_filter_type": "Paquetes entregados: filtrar por",
           "delivered_filter_amount": "Paquetes entregados: cantidad",
-          "include_history": "Incluir historial de estado"
+          "include_history": "Incluir historial de estado",
+          "live_tracking": "Seguir al repartidor en el mapa"
+        },
+        "data_description": {
+          "live_tracking": "El día de la entrega, muestra en el mapa la furgoneta de GLS que trae cada paquete mientras GLS la sigue en directo (un device tracker por paquete; se consulta cada 2 minutos mientras se muestra una furgoneta). Desactivado por defecto: la posición de la furgoneta se acerca a tu dirección."
         }
       }
     },
@@ -243,6 +247,11 @@
     "calendar": {
       "deliveries": {
         "name": "Entregas"
+      }
+    },
+    "device_tracker": {
+      "driver": {
+        "name": "Repartidor {barcode}"
       }
     },
     "sensor": {

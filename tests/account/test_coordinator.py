@@ -218,3 +218,20 @@ async def test_rate_limit_uses_homeassistant_retry_after(hass, retry_after, expe
     with pytest.raises(UpdateFailed) as failure:
         await coordinator._async_update_data()
     assert failure.value.retry_after == expected
+
+
+async def test_account_hands_its_rows_to_live_tracking(hass):
+    """The driver's position is read from the account row, never from ``raw``."""
+    coordinator, session = account(hass)
+    row = raw_parcel()
+    session.async_get_parcels.return_value = {"totalCount": 1, "items": [row]}
+    with patch.object(
+        GlsAccountCoordinator,
+        "_live_positions",
+        autospec=True,
+        return_value={},
+    ) as live_positions:
+        await coordinator._async_update_data()
+    _, entries, raws = live_positions.call_args.args
+    assert [code for code, _ in entries] == ["EXAMPLE123456"]
+    assert raws == {"EXAMPLE123456": row}
