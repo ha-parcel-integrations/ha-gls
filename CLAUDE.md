@@ -292,7 +292,7 @@ to exactly the pre-existing behaviour — and **neither is a transport**; don't
   no extra request. Only `numeroGp` is the leaf's identifier — three forms come
   back in one reply and picking another looks exactly like an outage. This
   runs **before** the group call, keyed on the code's shape — it is not one of
-  the two response-driven `rstt029` fallbacks (`E609`, `E800`). A full French
+  the response-driven `rstt029` fallbacks. A full French
   transport was considered and **rejected**: its status vocabulary is one value
   wide (`LIV` only). Don't re-propose it on payload richness alone.
 - **`tracking/countries/it/` supplies history only, and only fills a gap.** Italy keeps
@@ -346,7 +346,12 @@ That same parcel is the only source for `changeDeliveryPossible`, `parcelNo`,
 `state` and the `PRODUCT`/`SERVICES` `infos[]` types — all deliberately unused,
 and listed as known so they stop asking to be reported.
 
-**Both `rstt029` fallbacks go through `_async_fallback_with_italian_history`,
+**Unavailable details must not hide an available basic status.** A CZ detail
+lookup can fail while its overview still tracks the parcel. Recover through
+the overview and retain its existing status mapping; a failed details lookup
+alone says nothing about whether GLS has collected the parcel.
+
+**All `rstt029` fallbacks go through `_async_fallback_with_italian_history`,
 never `_async_get_parcel_group_fallback` directly.** `rstt030` needs no
 postcode, so an Italian parcel that fell back *because* its postcode
 mismatched is the case it can still help; calling the raw fallback skips the

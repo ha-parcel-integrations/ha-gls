@@ -397,7 +397,7 @@ raw_status/status pairing once, which is how the table grows.
 
 `rstt028` is the only call per poll in the common case — it carries everything
 `rstt029` does plus history, weight and references. `rstt029` is an AWB-only
-fallback on **two** errors, returning the same `progressBar` shape so status
+fallback on the following errors, returning the same `progressBar` shape so status
 mapping is unaffected:
 
 - **`E609`** — AWB right, postcode wrong. The parcel still shows its status,
@@ -415,7 +415,12 @@ mapping is unaffected:
   history; the warning says so rather than asking the user whether the parcel
   exists.
 
-Both fallbacks run through `_async_fallback_with_italian_history`, not
+- **JSON `404` with `exceptionText` but no `lastError`** — observed on CZ
+  when the detail lookup has no results but the overview still has a status.
+  Try the overview before declaring the parcel unavailable. Do not match the
+  localized message text; other HTTP failures retain their existing handling.
+
+All fallbacks run through `_async_fallback_with_italian_history`, not
 `_async_get_parcel_group_fallback` directly, so Italy's `rstt030` fill reaches
 them. That matters most on `E609`: `rstt030` needs no postcode, so a parcel
 that fell back *because* its postcode mismatched is exactly the one the fill

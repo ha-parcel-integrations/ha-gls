@@ -466,7 +466,7 @@ async def async_get_parcel_group(
     """Fetch one group-leaf parcel's tracking details.
 
     ``rstt028`` is the only call per poll in the common case — it carries
-    everything ``rstt029`` does plus history, weight and references. Two
+    everything ``rstt029`` does plus history, weight and references. Two coded
     errors fall back to ``rstt029``: an ``E609`` (AWB right, postcode wrong),
     so a parcel with a stale stored postcode still shows its status, and an
     ``E800`` (code not in this leaf's index), because that is not absence on
@@ -474,6 +474,10 @@ async def async_get_parcel_group(
     ``rstt028`` indexes. The ``E800`` fallback keeps the one-shot WARNING,
     but fires it only when ``rstt029`` disagrees: an absent parcel answers
     both leaves and stays silent.
+
+    CZ can also return a JSON 404 with only ``exceptionText`` while the
+    overview still knows the parcel. Try ``rstt029`` for that response too;
+    the missing details must not prevent the basic status from updating.
 
     ``E206`` (malformed reference) reports as ``None``, the same "not found"
     signal NL's ``204`` uses. Any other non-2xx status raises
@@ -513,6 +517,12 @@ async def async_get_parcel_group(
         # E206 (malformed reference) — a semantic "we don't have this", not
         # a postcode problem.
         return None
+    if status == 404 and body.get("exceptionText"):
+        # A detail lookup miss is not proof the overview has no status.
+        # Do not match the human-readable text: GLS localises it.
+        return await _async_fallback_with_italian_history(
+            session, host, group_locale, parcel_no, country
+        )
     if status != 200:
         if status >= 500:
             _warn_unexpected_5xx_once()

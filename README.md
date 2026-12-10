@@ -351,6 +351,10 @@ button), and check **Settings → System → Logs**.
 | A parcel shows `unknown` | GLS has not scanned it yet, or its state is not mapped — check the logs for a ready-to-paste issue link |
 | Sensors not updating | Check **Settings → System → Logs** for `gls` entries |
 
+If GLS's postcode-protected details are unavailable but basic tracking still
+works, the integration keeps showing the basic parcel status. Weight and
+history remain empty until GLS provides the details.
+
 ## Related integrations
 
 This integration is part of [**ha-parcel-integrations**](https://ha-parcel-integrations.github.io/) — a family of
