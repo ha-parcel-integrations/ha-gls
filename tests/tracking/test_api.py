@@ -302,5 +302,8 @@ async def test_get_live_asks_germany_by_parcel_number():
     ) as rtt:
         assert await client.async_get_live({"parcelNumber": " P1 "}) == {"status": {}}
         assert await client.async_get_live({"parcelNo": "X"}) is None
+        # The GLS app never looks up an international parcel live.
+        international = {"parcelNumber": "P2", "isInternational": True}
+        assert await client.async_get_live(international) is None
     rtt.assert_awaited_once()
     assert rtt.await_args.args[1:] == (de_session, "P1")

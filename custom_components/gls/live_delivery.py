@@ -197,7 +197,9 @@ def live_answer_position(answer: Any) -> tuple[bool, dict | None]:
         _warn_shape_once(
             f"status.type: {kind if isinstance(kind, str) else type(kind).__name__}"
         )
-    if kind != _LIVE_SHOWN or status.get("position") is None:
+    # Like the GLS app, any answer that is not a finished round shows its
+    # position, ``UNKNOWN`` included; only no position falls back.
+    if status.get("position") is None:
         return False, None
     position = _lat_lon(status["position"])
     if position is None:
@@ -213,12 +215,14 @@ def live_answer_position(answer: Any) -> tuple[bool, dict | None]:
 def live_answer_window(answer: Any) -> tuple[str | None, str | None]:
     """The arrival window of a live lookup as ``(planned_from, planned_to)``.
 
-    Only while the answer says the parcel is on the round; the bounds go
+    Any answer that is not a finished round carries it (the GLS app shows it
+    for ``UNKNOWN`` too; the caller only asks while the parcel itself is out
+    for delivery); the bounds go
     through the shared ``planned_window`` in Berlin time, so they take the
     canonical window shape of every other source.
     """
     status = answer.get("status") if isinstance(answer, dict) else None
-    if not isinstance(status, dict) or status.get("type") != _LIVE_SHOWN:
+    if not isinstance(status, dict) or status.get("type") in _LIVE_ENDED:
         return None, None
     return planned_window(
         _eta(status, "etaTimestampMin"),

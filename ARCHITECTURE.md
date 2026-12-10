@@ -695,10 +695,12 @@ source's `_async_fetch_live` for every parcel `out_for_delivery` (the manual
 hub through `GlsApiClient.async_get_live` → `async_get_rtt_de`, the account
 through the `ACCOUNT_SOURCES` row's `live` → `GlsDeAccountSession.async_get_live`)
 and hands the answers to `_finish_update`. `live_answer_position` lets an
-answer win: a position is shown, a finished round (`DELIVERED`,
-`NOT_DELIVERED`, `BLOCKED`) shows no driver even if the details still carry
-one, and anything else (`UNKNOWN`, no position, no answer) falls back to
-`driver_position`. A lookup never fails the poll: every failure is `None`
+answer win: a position is shown whatever the `type` (as in the GLS app,
+`UNKNOWN` included), a finished round (`DELIVERED`, `NOT_DELIVERED`,
+`BLOCKED`) shows no driver even if the details still carry one, and no
+position or no answer falls back to `driver_position`. The arrival window,
+too, is read from any answer but a finished round. Like the app, the manual
+hub never asks for a parcel whose details say `isInternational`. A lookup never fails the poll: every failure is `None`
 with one debug line naming only the kind of failure. A 401/403 is no reason
 to refresh the token: `GlsLiveRefusedError` makes it "no live data", and the
 coordinator does not ask again for that parcel while it stays out for

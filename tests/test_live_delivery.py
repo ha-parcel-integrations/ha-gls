@@ -211,19 +211,40 @@ def test_a_finished_round_settles_that_there_is_no_driver(kind):
         None,
         [],
         {"status": None},
-        _answer(type="UNKNOWN", position={"latitude": 50.1, "longitude": 6.1}),
         _answer(type="OUT_FOR_DELIVERY", position=None),
+        _answer(type="UNKNOWN", position=None),
     ],
 )
 def test_an_answer_without_a_driver_falls_back(answer):
     assert live_answer_position(answer) == (False, None)
 
 
+def test_unknown_with_a_position_shows_the_driver():
+    # Like the GLS app: any answer but a finished round shows its position.
+    answer = _answer(type="UNKNOWN", position={"latitude": 50.1, "longitude": 6.1})
+    assert live_answer_position(answer) == (
+        True,
+        {"latitude": 50.1, "longitude": 6.1, "stops_away": None},
+    )
+
+
+def test_unknown_carries_the_arrival_window_too():
+    answer = _answer(
+        type="UNKNOWN",
+        etaTimestampMin="2026-12-10T10:00:00+01:00",
+        etaTimestampMax="2026-12-10T12:00:00+01:00",
+    )
+    assert live_answer_window(answer) == (
+        "2026-12-10T10:00:00+01:00",
+        "2026-12-10T12:00:00+01:00",
+    )
+
+
 def test_an_unseen_type_or_shape_warns_once_without_values(caplog):
     unseen = _answer(type="ON_THE_MOON", position={"latitude": 50.1, "longitude": 6.1})
     odd = _answer(type="OUT_FOR_DELIVERY", position={"x": 50.123, "y": 6.123})
     for _ in range(2):
-        assert live_answer_position(unseen) == (False, None)
+        assert live_answer_position(unseen)[0] is True
         assert live_answer_position(odd) == (False, None)
     assert caplog.text.count("ON_THE_MOON") == 1
     assert caplog.text.count("status.position: {x, y}") == 1

@@ -21,6 +21,7 @@ from datetime import datetime
 import json
 import logging
 from typing import Any
+from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
 import aiohttp
@@ -163,7 +164,7 @@ async def async_get_rtt_de(
     service may simply not accept this token, and refreshing would cost two
     extra requests per parcel on every live poll.
     """
-    url = GLS_DE_RTT_URL.format(parcel_number=parcel_number)
+    url = GLS_DE_RTT_URL.format(parcel_number=quote(parcel_number, safe=""))
     try:
         async with asyncio.timeout(_RTT_TIMEOUT_SECONDS):
             token = await de_session.async_get_token()

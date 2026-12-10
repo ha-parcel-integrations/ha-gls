@@ -70,10 +70,13 @@ class GlsApiClient:
         """The live lookup for one parcel out for delivery, where the country has one.
 
         Only Germany does: its real-time tracking service, keyed on the
-        ``parcelNumber`` of the details. ``None`` everywhere else, and for a
-        payload without that number (the pending placeholder).
+        ``parcelNumber`` of the details. ``None`` everywhere else, for a
+        payload without that number (the pending placeholder), and for an
+        international parcel, which the GLS app never looks up live either.
         """
         if self._country != "DE" or self._de_session is None:
+            return None
+        if raw.get("isInternational") is True:
             return None
         number = raw.get("parcelNumber")
         if not isinstance(number, str) or not number.strip():

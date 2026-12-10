@@ -403,9 +403,10 @@ live block is only the fallback and the account inbox has none, so with the
 option on every DE parcel `out_for_delivery` gets one lookup per poll
 (`GLS_DE_RTT_URL`, `x-session-id: KMP-APP-Session`; manual hub:
 `GlsApiClient.async_get_live`, account: the `ACCOUNT_SOURCES` row's `live`).
-`live_answer_position` lets the answer win, and a finished round
+`live_answer_position` lets the answer win (a position counts whatever the
+`type`, `UNKNOWN` included, as in the GLS app), and a finished round
 (`DELIVERED`/`NOT_DELIVERED`/`BLOCKED`) hides the driver even if the details
-still carry one. The lookup is an extra: every failure is `None`, never a
+still carry one. An `isInternational` parcel is never asked, as in the app. The lookup is an extra: every failure is `None`, never a
 failed poll, and **never ask it without the option** or for a parcel that is
 not out for delivery. A 401/403 never refreshes the token
 (`GlsLiveRefusedError`): that parcel is not asked again while it stays out for
