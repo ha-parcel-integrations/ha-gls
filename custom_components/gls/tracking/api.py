@@ -20,7 +20,7 @@ import aiohttp
 
 from ..const import DEFAULT_COUNTRY, ES_COUNTRIES, GROUP_LEAF_COUNTRIES, GlsApiError
 from .countries.ca import async_get_parcel_ca
-from .countries.de import async_get_parcel_de
+from .countries.de import async_get_parcel_de, async_get_rtt_de
 from .countries.es import async_get_parcel_es
 from .countries.fr import async_resolve_reference_fr, needs_resolving
 from .countries.group import async_get_parcel_group
@@ -65,6 +65,23 @@ class GlsApiClient:
         self._country = country
         self._de_session = de_session
         self._group_locale = group_locale
+
+    async def async_get_live(self, raw: dict) -> dict | None:
+        """The live lookup for one parcel out for delivery, where the country has one.
+
+        Only Germany does: its real-time tracking service, keyed on the
+        ``parcelNumber`` of the details. ``None`` everywhere else, for a
+        payload without that number (the pending placeholder), and for an
+        international parcel, which the GLS app never looks up live either.
+        """
+        if self._country != "DE" or self._de_session is None:
+            return None
+        if raw.get("isInternational") is True:
+            return None
+        number = raw.get("parcelNumber")
+        if not isinstance(number, str) or not number.strip():
+            return None
+        return await async_get_rtt_de(self._session, self._de_session, number.strip())
 
     async def async_get_parcel(self, parcel_no: str, postal_code: str) -> dict | None:
         """Fetch one parcel's tracking details via the hub's country transport."""

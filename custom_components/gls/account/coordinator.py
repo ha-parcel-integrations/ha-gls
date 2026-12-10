@@ -59,9 +59,20 @@ class GlsAccountCoordinator(GlsBaseCoordinator):
             )
             for number, raw in items
         ]
+        raws = dict(items)
         return self._finish_update(
-            entries, successful=True, discovery_minutes=MID_INTERVAL_MINUTES
+            entries,
+            successful=True,
+            discovery_minutes=MID_INTERVAL_MINUTES,
+            raws=raws,
+            live_answers=await self._async_live_answers(entries, raws),
         )
+
+    async def _async_fetch_live(self, code: str, raw: dict) -> dict | None:
+        """The account country's live lookup, where it has one."""
+        if self._country.live is None:
+            return None
+        return await self._country.live(self._account_session, raw)
 
     async def _async_sync_address_issue(self) -> None:
         """Raise or clear the "nothing to find yet" Repairs issue.

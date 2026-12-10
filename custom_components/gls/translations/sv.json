@@ -132,7 +132,11 @@
         "data": {
           "delivered_filter_type": "Levererade paket: filtrera på",
           "delivered_filter_amount": "Levererade paket: antal",
-          "include_history": "Inkludera statushistorik"
+          "include_history": "Inkludera statushistorik",
+          "live_tracking": "Följ föraren på kartan"
+        },
+        "data_description": {
+          "live_tracking": "På leveransdagen visas GLS-bilen som kommer med varje paket på kartan medan GLS spårar den live (en device tracker per paket; kontrolleras varannan minut medan en bil visas). Av som standard: bilens position kommer nära din adress."
         }
       }
     },
@@ -243,6 +247,11 @@
     "calendar": {
       "deliveries": {
         "name": "Leveranser"
+      }
+    },
+    "device_tracker": {
+      "driver": {
+        "name": "Förare {barcode}"
       }
     },
     "sensor": {

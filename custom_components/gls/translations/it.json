@@ -132,7 +132,11 @@
         "data": {
           "delivered_filter_type": "Pacchi consegnati: filtra per",
           "delivered_filter_amount": "Pacchi consegnati: quantità",
-          "include_history": "Includi la cronologia degli stati"
+          "include_history": "Includi la cronologia degli stati",
+          "live_tracking": "Segui il corriere sulla mappa"
+        },
+        "data_description": {
+          "live_tracking": "Il giorno della consegna mostra sulla mappa il furgone GLS che porta ogni pacco, finché GLS lo traccia in tempo reale (un device tracker per pacco; controllo ogni 2 minuti finché è mostrato un furgone). Disattivato per impostazione predefinita: la posizione del furgone si avvicina al tuo indirizzo."
         }
       }
     },
@@ -243,6 +247,11 @@
     "calendar": {
       "deliveries": {
         "name": "Consegne"
+      }
+    },
+    "device_tracker": {
+      "driver": {
+        "name": "Corriere {barcode}"
       }
     },
     "sensor": {

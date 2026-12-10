@@ -383,15 +383,45 @@ data, unrecorded) — don't surface them elsewhere.
 **The driver's position never reaches `raw`.** `live_delivery.with_stops_away`
 drops it (NL `deliveryStatus.driverPosition`, DE
 `realTimeTrackingInformation.position`) and publishes `raw.stops_away` from
-`remainingStops` while out for delivery. A future driver `device_tracker` is
-opt-in and reads the position from the unpublished payload.
+`remainingStops` while out for delivery. The opt-in `live_tracking` option
+(off by default; offered, and the tracker platform loaded, only for NL and DE
+hubs and the German account — `supports_live_tracking`) feeds a driver
+`device_tracker` per parcel:
+`GlsBaseCoordinator._finish_update` gets each entry's unpublished payload
+(`raws`), and `live_delivery.driver_position` reads the position only for a
+parcel `out_for_delivery` into `coordinator.live` — never into events, the log
+or diagnostics. No populated position has been seen, so `driver_position`
+accepts the likely shapes (a mapping with `latitude`/`lat` and
+`longitude`/`lon`/`lng`, or a `[lat, lon]` pair) and warns once per unread
+shape with its keys, never its values. While `live` is not empty the hub polls
+every 2 minutes (`live_poll_interval`, plus a per-install offset in seconds)
+instead of the hot tier. Trackers are removed via the registry after a complete
+poll only (`live_complete`), as DHL does.
+
+**Germany's driver comes from the real-time tracking service.** The details'
+live block is only the fallback and the account inbox has none, so with the
+option on every DE parcel `out_for_delivery` gets one lookup per poll
+(`GLS_DE_RTT_URL`, `x-session-id: KMP-APP-Session`; manual hub:
+`GlsApiClient.async_get_live`, account: the `ACCOUNT_SOURCES` row's `live`).
+`live_answer_position` lets the answer win (a position counts whatever the
+`type`, `UNKNOWN` included, as in the GLS app), and a finished round
+(`DELIVERED`/`NOT_DELIVERED`/`BLOCKED`) hides the driver even if the details
+still carry one. An `isInternational` parcel is never asked, as in the app.
+The lookup is an extra: every failure is `None`, never a failed poll, and **never ask it without the option** or for a parcel that is
+not out for delivery. A refusal is `GlsLiveRefusedError`: a 403 is not asked
+again for that parcel while it stays out for delivery; a 401 gets one token
+refresh and one retry, as in the GLS app, and a token refused after that is
+not offered again until it has changed (`rtt_refused_token`). Nothing of the answer is logged; the arrival bounds become the
+parcel's `planned_from`/`planned_to` (`live_answer_window`), never tracker
+attributes.
 
 ## Parcel contract: window, pickup, delivered
 
 - `delivery_window.py` holds the helpers every country shares (`planned_window`,
   `planned_for_status`, `is_pickup`); never copy them into a country.
 - `planned_*` are emptied at `at_pickup_point`, `returning` and `delivered`. NL
-  is the only country with a delivery window; a single moment runs to 23:59:59
+  is the only country whose payload has a delivery window (DE gets one only from
+  the live lookup, with `live_tracking` on, while out for delivery); a single moment runs to 23:59:59
   of the Amsterdam day, also for a `Z` moment (22:30Z ends the next day), and a
   naive ETA is Amsterdam time. US `estimatedDeliveryDate` is a date only: it
   maps to 00:00:00-23:59:59 of that day in the Home Assistant zone, through the
@@ -446,7 +476,8 @@ opt-in and reads the position from the unpublished payload.
 
 `sensor` (incoming summary + per-parcel + next_delivery + en_route_to_pickup_point
 + awaiting_pickup + delivered_parcels + diagnostic `last_update`), `button`
-(refresh), `calendar` (deliveries, read-only, enabled by default), device
+(refresh), `calendar` (deliveries, read-only, enabled by default),
+`device_tracker` (driver per parcel, only with `live_tracking` on), device
 triggers.
 
 ## Running tests

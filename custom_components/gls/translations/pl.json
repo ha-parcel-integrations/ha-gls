@@ -132,7 +132,11 @@
         "data": {
           "delivered_filter_type": "Doręczone przesyłki: filtruj według",
           "delivered_filter_amount": "Dostarczone przesyłki: liczba",
-          "include_history": "Uwzględnij historię statusu"
+          "include_history": "Uwzględnij historię statusu",
+          "live_tracking": "Śledź kuriera na mapie"
+        },
+        "data_description": {
+          "live_tracking": "W dniu doręczenia pokazuje na mapie furgonetkę GLS wiozącą każdą przesyłkę, dopóki GLS śledzi ją na żywo (jeden device tracker na przesyłkę; sprawdzanie co 2 minuty, dopóki furgonetka jest widoczna). Domyślnie wyłączone: pozycja furgonetki zbliża się do Twojego adresu."
         }
       }
     },
@@ -243,6 +247,11 @@
     "calendar": {
       "deliveries": {
         "name": "Dostawy"
+      }
+    },
+    "device_tracker": {
+      "driver": {
+        "name": "Kurier {barcode}"
       }
     },
     "sensor": {

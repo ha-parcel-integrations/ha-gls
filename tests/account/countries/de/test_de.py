@@ -20,6 +20,7 @@ from custom_components.gls.account.coordinator import (
 )
 from custom_components.gls.account.countries import ACCOUNT_SOURCES
 from custom_components.gls.account.countries.de import (
+    live_de,
     normalize_email_de,
     normalize_parcel_de_account,
     parse_feed_de,
@@ -668,3 +669,13 @@ def test_the_row_in_the_registry_matches_the_session_and_the_settings_key():
     assert country.device_name == "GLS Germany"
     assert country.title == "GLS Germany account"
     assert country.session_class is GlsDeAccountSession
+
+
+async def test_live_de_asks_the_session_by_parcel_number():
+    session = MagicMock(spec=GlsDeAccountSession)
+    session.async_get_live = AsyncMock(return_value={"status": {}})
+    assert await live_de(session, {"parcelNumber": " P1 "}) == {"status": {}}
+    session.async_get_live.assert_awaited_once_with("P1")
+    assert await live_de(session, {"parcelNumber": "  "}) is None
+    assert await live_de(session, {"trackingReference": "R"}) is None
+    assert await live_de(MagicMock(), {"parcelNumber": "P1"}) is None

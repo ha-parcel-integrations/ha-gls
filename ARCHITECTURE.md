@@ -670,15 +670,66 @@ DE `realTimeTrackingInformation` carry the driver's position and
 `remainingStops`. `live_delivery.with_stops_away` drops the position from the
 published `raw` and adds `raw.stops_away` (only while `out_for_delivery`; NL
 sends `remainingStops: 0` outside a round). Neither block has been seen
-populated: NL only with a `null` position, DE not at all. An opt-in driver
-`device_tracker` follows once a real position is captured.
+populated: NL only with a `null` position, DE not at all. The opt-in
+`live_tracking` option (off by default) adds a driver `device_tracker` per
+parcel: the coordinators hand `_finish_update` each entry's unpublished
+payload, `driver_position` reads the position for a parcel out for delivery
+into `coordinator.live`, and the hub polls every 2 minutes while a driver is
+shown. Because no real position has been captured, `driver_position` reads the
+likely shapes and warns once, with field names only, about any other — the
+first real delivery confirms or corrects it.
+
+**Germany: the real-time tracking service, not the details.** The GLS app
+(6.3.4) does not rely on the details' `realTimeTrackingInformation`: once a
+domestic parcel is delivered today it asks a separate service,
+`GET api-backend.glsnxt.com/ecosystem/protected/real-time-tracking-service/v1/rtt/data/countries/de/parcels/{parcelNumber}`
+(`GLS_DE_RTT_URL`), with the same bearer as the parcel backend and the fixed
+header `x-session-id: KMP-APP-Session`, and lets that answer replace the
+details' block. The account inbox rows carry no live block at all, so without
+this lookup an account parcel could never show a driver. The answer is
+`{"status": {"position": {latitude, longitude} | null, "remainingStops",
+"etaTimestampMin", "etaTimestampMax", "type"}}`, `type` one of `UNKNOWN`,
+`BLOCKED`, `OUT_FOR_DELIVERY`, `NOT_DELIVERED`, `DELIVERED`; `204` is "no live
+data". With the option on, `GlsBaseCoordinator._async_live_answers` asks the
+source's `_async_fetch_live` for every parcel `out_for_delivery` (the manual
+hub through `GlsApiClient.async_get_live` → `async_get_rtt_de`, the account
+through the `ACCOUNT_SOURCES` row's `live` → `GlsDeAccountSession.async_get_live`)
+and hands the answers to `_finish_update`. `live_answer_position` lets an
+answer win: a position is shown whatever the `type` (as in the GLS app,
+`UNKNOWN` included), a finished round (`DELIVERED`, `NOT_DELIVERED`,
+`BLOCKED`) shows no driver even if the details still carry one, and no
+position or no answer falls back to `driver_position`. The arrival window,
+too, is read from any answer but a finished round. Like the app, the manual
+hub never asks for a parcel whose details say `isInternational`. A lookup never fails the poll: every failure is `None`
+with one debug line naming only the kind of failure. A refusal is
+`GlsLiveRefusedError`, "no live data": a 403 holds for the round (the
+coordinator does not ask again for that parcel while it stays out for
+delivery, `_live_refused`); a 401 is answered as the GLS app does, with one
+token refresh and one retry, and if that is refused too, the session
+remembers the token (`rtt_refused_token`) and offers none to the service
+until the token has changed. So a stray 401 never hides the driver for the
+day, and a token the service never accepts costs no request at all. The arrival bounds become the parcel's own
+`planned_from`/`planned_to` while it is out for delivery
+(`live_answer_window`, through the shared `planned_window` in Berlin time; a
+naive time is Berlin time), so the next-delivery sensor, the calendar and the
+events get them, as NL's `deliveryStatus.etaTimestampMin/Max` already do.
+Their format is unconfirmed, so an unreadable one is dropped and named once.
+The option is offered, and the `device_tracker` platform loaded, only for a
+hub or account in a country that can send a driver
+(`LIVE_TRACKING_COUNTRIES`: NL, DE; `supports_live_tracking`,
+`entry_platforms`).
+Neither the answer nor anything from it reaches `raw`, events, the log or
+diagnostics. Still to confirm on a real delivery: whether the anonymous and
+the account token are both accepted on this `protected/` path, the format of
+the arrival bounds, and how often the position moves.
 
 ## Entities
 
 Same set as DHL, entry-scoped: `sensor` (incoming summary, per-parcel,
 `next_delivery`, `en_route_to_pickup_point`, `awaiting_pickup`,
 `delivered_parcels`, diagnostic `last_update`), `button` (refresh), `calendar`
-(deliveries, read-only, enabled by default), and device triggers.
+(deliveries, read-only, enabled by default), `device_tracker` (the driver per
+parcel, only with `live_tracking` on), and device triggers.
 
 ## Adding a country
 

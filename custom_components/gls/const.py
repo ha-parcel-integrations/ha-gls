@@ -41,7 +41,12 @@ class ParcelStatus(StrEnum):
     UNKNOWN = "unknown"  # Raw status we have not mapped yet
 
 
-PLATFORMS = [Platform.BUTTON, Platform.CALENDAR, Platform.SENSOR]
+PLATFORMS = [
+    Platform.BUTTON,
+    Platform.CALENDAR,
+    Platform.DEVICE_TRACKER,
+    Platform.SENSOR,
+]
 
 # Every optional key the parcel contract defines. CAPABILITIES below must be a
 # subset of this — it exists so a typo in CAPABILITIES fails a test instead of
@@ -135,6 +140,29 @@ PENDING_CAPABILITIES_BY_VARIANT = {
     # is not claimed; ``pickup_point`` waits for a real ParcelShop parcel.
     "Germany (account)": frozenset({"pickup_point"}),
 }
+
+
+# Countries whose hubs can show the driver: only these carry a position
+# (NL ``deliveryStatus.driverPosition``, DE the real-time tracking service).
+# The live-tracking option is offered, and the tracker platform loaded, only
+# for a hub in one of them or a German account.
+LIVE_TRACKING_COUNTRIES = frozenset({"NL", "DE"})
+
+
+class GlsLiveRefusedError(Exception):
+    """The live lookup refused the request (HTTP 401/403); never fails the poll.
+
+    ``for_round`` (a 403) means this parcel is not asked again while it stays
+    out for delivery. A 401 is answered like the GLS app does, with one token
+    refresh and one retry; if that is refused too, the transport remembers the
+    token and does not ask again until the token has changed (``for_round``
+    False), so a stray 401 does not hide the driver for the rest of the day.
+    """
+
+    def __init__(self, *, for_round: bool) -> None:
+        """Remember whether the refusal holds for the rest of the round."""
+        super().__init__("GLS live tracking refused the request")
+        self.for_round = for_round
 
 
 class GlsApiError(Exception):
@@ -280,6 +308,18 @@ GLS_DE_REGISTER_URL = (
 GLS_DE_VALIDATE_URL = (
     f"https://{GLS_DE_IDENTITY_HOST}/ecosystem/user-service/v1/users/validate"
 )
+# The real-time tracking service the GLS app asks once a German parcel is
+# delivered today: the driver's position, the stops left and an arrival
+# window. Keyed on ``parcelNumber``, with the same bearer as the parcel
+# backend; ``204`` means no live data. The account inbox has no live block at
+# all, and the app lets this answer replace the details' own
+# ``realTimeTrackingInformation`` (GLS app 6.3.4).
+GLS_DE_RTT_URL = (
+    f"https://{GLS_DE_IDENTITY_HOST}/ecosystem/protected/real-time-tracking-service"
+    "/v1/rtt/data/countries/de/parcels/{parcel_number}"
+)
+# The app sends this fixed text, never a real session.
+GLS_DE_RTT_SESSION_ID = "KMP-APP-Session"
 
 # The pan-EU GLS group leaves behind the web tracker — keyless,
 # host-agnostic, and partitioned by the *consignment record*, not by the
@@ -780,3 +820,31 @@ DEFAULT_INCLUDE_HISTORY = False
 # Cap each parcel's history to the most recent N events so the attribute
 # stays well under HA's ~16 KB state-attribute limit.
 HISTORY_MAX_EVENTS = 20
+
+# Opt-in: follow the driver bringing a parcel on the map while GLS tracks the
+# delivery round live (a device tracker per parcel). Off by default: the
+# position comes near the recipient's address.
+CONF_LIVE_TRACKING = "live_tracking"
+DEFAULT_LIVE_TRACKING = False
+# While a driver is shown, poll this often instead of the hot tier, plus a
+# per-install offset of under a minute (the minute-scale stagger would stretch
+# two minutes by up to seven).
+LIVE_INTERVAL_MINUTES = 2
+LIVE_STAGGER_SECONDS = 60
+
+
+def supports_live_tracking(entry: ConfigEntry) -> bool:
+    """Whether ``entry`` can show a driver: a hub or account in NL or DE.
+
+    Account entries store their country in the options too, so one check
+    covers both sources (only the German account has a live lookup).
+    """
+    country = entry.options.get(CONF_COUNTRY, DEFAULT_COUNTRY)
+    return str(country).upper() in LIVE_TRACKING_COUNTRIES
+
+
+def entry_platforms(entry: ConfigEntry) -> list[Platform]:
+    """The platforms to load: the driver tracker only where it can work."""
+    if supports_live_tracking(entry):
+        return list(PLATFORMS)
+    return [p for p in PLATFORMS if p is not Platform.DEVICE_TRACKER]

@@ -132,7 +132,11 @@
         "data": {
           "delivered_filter_type": "Bezorgde pakketten: filteren op",
           "delivered_filter_amount": "Bezorgde pakketten: aantal",
-          "include_history": "Statusgeschiedenis opnemen"
+          "include_history": "Statusgeschiedenis opnemen",
+          "live_tracking": "De bezorger op de kaart volgen"
+        },
+        "data_description": {
+          "live_tracking": "Toon op de bezorgdag de GLS-bus die elk pakket brengt op de kaart zolang GLS hem live volgt (één device tracker per pakket; elke 2 minuten gecontroleerd zolang er een bus wordt getoond). Standaard uit: de positie van de bus komt in de buurt van je adres."
         }
       }
     },
@@ -243,6 +247,11 @@
     "calendar": {
       "deliveries": {
         "name": "Bezorgingen"
+      }
+    },
+    "device_tracker": {
+      "driver": {
+        "name": "Bezorger {barcode}"
       }
     },
     "sensor": {

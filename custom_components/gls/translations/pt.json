@@ -132,7 +132,11 @@
         "data": {
           "delivered_filter_type": "Encomendas entregues: filtrar por",
           "delivered_filter_amount": "Encomendas entregues: quantidade",
-          "include_history": "Incluir histórico de estados"
+          "include_history": "Incluir histórico de estados",
+          "live_tracking": "Seguir o estafeta no mapa"
+        },
+        "data_description": {
+          "live_tracking": "No dia da entrega, mostra no mapa a carrinha da GLS que traz cada encomenda enquanto a GLS a segue em direto (um device tracker por encomenda; verificado a cada 2 minutos enquanto é mostrada uma carrinha). Desativado por predefinição: a posição da carrinha aproxima-se da sua morada."
         }
       }
     },
@@ -243,6 +247,11 @@
     "calendar": {
       "deliveries": {
         "name": "Entregas"
+      }
+    },
+    "device_tracker": {
+      "driver": {
+        "name": "Estafeta {barcode}"
       }
     },
     "sensor": {

@@ -14,6 +14,7 @@ from custom_components.gls.const import (
     CONF_COUNTRY,
     CONF_DELIVERED_FILTER_AMOUNT,
     CONF_DELIVERED_FILTER_TYPE,
+    CONF_LIVE_TRACKING,
     CONF_PARCEL_NO,
     CONF_PARCELS,
     CONF_POSTAL_CODE,
@@ -22,8 +23,10 @@ from custom_components.gls.const import (
     KNOWN_CAPABILITIES,
     MID_INTERVAL_MINUTES,
     STAGGER_MINUTES,
+    GlsLiveRefusedError,
     ParcelStatus,
 )
+from custom_components.gls.coordinator import live_poll_interval
 from custom_components.gls.parcels import sort_parcels_by_ts
 from custom_components.gls.tracking.api import GlsApiError
 from custom_components.gls.tracking.coordinator import GlsCoordinator
@@ -583,3 +586,229 @@ async def test_a_parcel_the_delivered_list_leaves_out_still_fires_delivered(hass
 
     assert sorted(e.data["barcode"] for e in delivered) == sorted([first, second])
     assert len(coordinator.delivered) == 1
+
+
+# ---------------------------------------------------------------------------
+# Live tracking (opt-in driver position for the device tracker)
+# ---------------------------------------------------------------------------
+
+
+def _driving(position) -> dict:
+    sample = active_sample()
+    sample["deliveryStatus"].update(driverPosition=position, remainingStops=4)
+    return sample
+
+
+async def _live_coordinator(hass, payload, *, live_tracking: bool, live_answer=None):
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        options={
+            CONF_PARCELS: [{CONF_PARCEL_NO: ACTIVE_NO, CONF_POSTAL_CODE: "1234AB"}],
+            CONF_LIVE_TRACKING: live_tracking,
+        },
+        unique_id=DOMAIN,
+    )
+    entry.add_to_hass(hass)
+    client = AsyncMock()
+    client.async_get_parcel.return_value = payload
+    client.async_get_live.return_value = live_answer
+    coordinator = GlsCoordinator(hass, client, entry)
+    parcels = await coordinator._async_update_data()
+    return coordinator, parcels
+
+
+async def test_live_tracking_shows_the_driver_and_polls_every_two_minutes(hass):
+    coordinator, parcels = await _live_coordinator(
+        hass, _driving({"latitude": 52.1, "longitude": 5.1}), live_tracking=True
+    )
+    barcode = parcels[0]["barcode"]
+    assert coordinator.live == {
+        barcode: {
+            "latitude": 52.1,
+            "longitude": 5.1,
+            "stops_away": 4,
+        }
+    }
+    assert coordinator.live_complete
+    assert coordinator.update_interval == live_poll_interval(
+        coordinator.config_entry.entry_id
+    )
+    assert timedelta(minutes=2) <= coordinator.update_interval < timedelta(minutes=3)
+    # The position never reaches the published parcel.
+    assert "driverPosition" not in parcels[0]["raw"]["deliveryStatus"]
+
+
+async def test_live_tracking_is_off_by_default(hass):
+    coordinator, _ = await _live_coordinator(
+        hass, _driving({"latitude": 52.1, "longitude": 5.1}), live_tracking=False
+    )
+    assert coordinator.live == {}
+    assert coordinator.current_tier_minutes == HOT_INTERVAL_MINUTES
+    assert coordinator.update_interval != live_poll_interval(
+        coordinator.config_entry.entry_id
+    )
+
+
+async def test_live_tracking_needs_a_parcel_out_for_delivery(hass):
+    sample = delivered_sample()
+    sample["deliveryStatus"] = {"driverPosition": {"latitude": 52.1, "longitude": 5.1}}
+    coordinator, _ = await _live_coordinator(hass, sample, live_tracking=True)
+    assert coordinator.live == {}
+
+
+async def test_live_tracking_without_a_position_shows_nothing(hass):
+    coordinator, _ = await _live_coordinator(hass, _driving(None), live_tracking=True)
+    assert coordinator.live == {}
+
+
+def test_live_interval_offset_is_stable_and_under_a_minute():
+    first = live_poll_interval("entry-a")
+    assert first == live_poll_interval("entry-a")
+    assert timedelta(minutes=2) <= first < timedelta(minutes=3)
+
+
+_LIVE_ANSWER = {
+    "status": {
+        "type": "OUT_FOR_DELIVERY",
+        "position": {"latitude": 50.1, "longitude": 6.1},
+        "remainingStops": 2,
+        "etaTimestampMin": "2026-12-10T10:00:00+01:00",
+        "etaTimestampMax": "2026-12-10T12:00:00+01:00",
+    }
+}
+
+
+async def test_live_lookup_wins_over_the_payload(hass):
+    coordinator, parcels = await _live_coordinator(
+        hass,
+        _driving({"latitude": 52.1, "longitude": 5.1}),
+        live_tracking=True,
+        live_answer=_LIVE_ANSWER,
+    )
+    position = coordinator.live[parcels[0]["barcode"]]
+    assert (position["latitude"], position["longitude"]) == (50.1, 6.1)
+    assert position["stops_away"] == 2
+    # The arrival window is the parcel's planned window, not the tracker's.
+    assert "eta_from" not in position
+    assert parcels[0]["planned_from"] == "2026-12-10T10:00:00+01:00"
+    assert parcels[0]["planned_to"] == "2026-12-10T12:00:00+01:00"
+    # Neither the lookup nor its position reaches the published parcel.
+    assert "status" not in parcels[0]["raw"]
+
+
+async def test_a_finished_round_hides_the_driver_from_the_payload(hass):
+    coordinator, _ = await _live_coordinator(
+        hass,
+        _driving({"latitude": 52.1, "longitude": 5.1}),
+        live_tracking=True,
+        live_answer={"status": {"type": "DELIVERED"}},
+    )
+    assert coordinator.live == {}
+
+
+async def test_a_failed_lookup_falls_back_to_the_payload(hass):
+    entry_payload = _driving({"latitude": 52.1, "longitude": 5.1})
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        options={
+            CONF_PARCELS: [{CONF_PARCEL_NO: ACTIVE_NO, CONF_POSTAL_CODE: "1234AB"}],
+            CONF_LIVE_TRACKING: True,
+        },
+        unique_id=DOMAIN,
+    )
+    entry.add_to_hass(hass)
+    client = AsyncMock()
+    client.async_get_parcel.return_value = entry_payload
+    client.async_get_live.side_effect = RuntimeError("boom")
+    coordinator = GlsCoordinator(hass, client, entry)
+    parcels = await coordinator._async_update_data()
+    assert coordinator.live[parcels[0]["barcode"]]["latitude"] == 52.1
+
+
+async def test_a_refused_lookup_is_not_asked_again_this_round(hass):
+    coordinator, _ = await _live_coordinator(
+        hass, _driving({"latitude": 52.1, "longitude": 5.1}), live_tracking=True
+    )
+    client = coordinator._client
+    client.async_get_live.reset_mock()
+    client.async_get_live.side_effect = GlsLiveRefusedError(for_round=True)
+    parcels = await coordinator._async_update_data()
+    # Refused: no data from the lookup, the payload's own block still counts.
+    assert coordinator.live[parcels[0]["barcode"]]["latitude"] == 52.1
+    await coordinator._async_update_data()
+    assert client.async_get_live.await_count == 1
+    # Off the van, the refusal is forgotten; back on the round it asks again.
+    code = next(iter(coordinator._live_refused))
+    off_the_van = {"barcode": code, "status": ParcelStatus.IN_TRANSIT}
+    assert (
+        await coordinator._async_live_answers([(code, off_the_van)], {code: {}}) == {}
+    )
+    assert not coordinator._live_refused
+    await coordinator._async_update_data()
+    assert client.async_get_live.await_count == 2
+
+
+async def test_a_token_refusal_is_left_to_the_transport(hass):
+    coordinator, _ = await _live_coordinator(
+        hass, _driving({"latitude": 52.1, "longitude": 5.1}), live_tracking=True
+    )
+    client = coordinator._client
+    client.async_get_live.reset_mock()
+    client.async_get_live.side_effect = GlsLiveRefusedError(for_round=False)
+    await coordinator._async_update_data()
+    await coordinator._async_update_data()
+    # Not blocked for the round: the transport decides (new token, new try).
+    assert client.async_get_live.await_count == 2
+    assert not coordinator._live_refused
+
+
+async def test_no_live_tracking_where_no_driver_is_ever_sent(hass):
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        options={
+            CONF_COUNTRY: "CZ",
+            CONF_PARCELS: [{CONF_PARCEL_NO: ACTIVE_NO, CONF_POSTAL_CODE: "1234AB"}],
+            CONF_LIVE_TRACKING: True,
+        },
+        unique_id=DOMAIN,
+    )
+    entry.add_to_hass(hass)
+    client = AsyncMock()
+    client.async_get_parcel.return_value = _driving(
+        {"latitude": 52.1, "longitude": 5.1}
+    )
+    coordinator = GlsCoordinator(hass, client, entry)
+    await coordinator._async_update_data()
+    assert coordinator.live == {}
+    client.async_get_live.assert_not_called()
+
+
+async def test_no_live_lookup_without_the_option(hass):
+    coordinator, _ = await _live_coordinator(
+        hass, _driving({"latitude": 52.1, "longitude": 5.1}), live_tracking=False
+    )
+    coordinator._client.async_get_live.assert_not_called()
+
+
+class _NotAnError(BaseException):
+    """Stands in for a cancellation: never swallowed as a failed lookup."""
+
+
+async def test_a_cancelled_lookup_is_not_swallowed(hass):
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        options={
+            CONF_PARCELS: [{CONF_PARCEL_NO: ACTIVE_NO, CONF_POSTAL_CODE: "1234AB"}],
+            CONF_LIVE_TRACKING: True,
+        },
+        unique_id=DOMAIN,
+    )
+    entry.add_to_hass(hass)
+    client = AsyncMock()
+    client.async_get_parcel.return_value = _driving(
+        {"latitude": 52.1, "longitude": 5.1}
+    )
+    client.async_get_live.side_effect = _NotAnError
+    coordinator = GlsCoordinator(hass, client, entry)
+    with pytest.raises(_NotAnError):
+        await coordinator._async_update_data()

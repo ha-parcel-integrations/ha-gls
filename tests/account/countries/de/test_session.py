@@ -22,6 +22,7 @@ from custom_components.gls.account.countries.de.session import (
 )
 from custom_components.gls.account.errors import GlsAccountFeedError
 from custom_components.gls.account.feed import complete_items
+from custom_components.gls.const import GlsLiveRefusedError
 from tests.account.countries.pl.test_session import (
     _api_ctx,
     _async_cm,
@@ -648,3 +649,70 @@ def test_a_missing_status_is_reported_without_the_address(caplog):
     with caplog.at_level(logging.WARNING):
         assert has_verified_address([{"emailAddress": "who@example.test"}]) is False
     assert "who@example.test" not in caplog.text
+
+
+# --- live tracking ---------------------------------------------------------
+
+
+async def test_live_lookup_uses_the_account_bearer_and_the_app_session_id():
+    answer = {"status": {"type": "OUT_FOR_DELIVERY"}}
+    client, session = _api_session([_api_ctx(body=answer)])
+    assert await session.async_get_live("P 1") == answer
+    call = client.get.call_args
+    assert call.args[0].endswith("/rtt/data/countries/de/parcels/P%201")
+    assert call.kwargs["headers"]["Authorization"] == f"Bearer {_jwt()}"
+    assert call.kwargs["headers"]["x-session-id"] == "KMP-APP-Session"
+
+
+@pytest.mark.parametrize("status", [204, 404, 500])
+async def test_live_lookup_without_data_or_failing_is_none(status):
+    _, session = _api_session([_api_ctx(status=status)])
+    assert await session.async_get_live("P1") is None
+
+
+async def test_live_lookup_403_holds_for_the_round_without_a_refresh():
+    client, session = _api_session(
+        [_api_ctx(status=403), _api_ctx(body={"status": {}})]
+    )
+    with pytest.raises(GlsLiveRefusedError) as err:
+        await session.async_get_live("P1")
+    assert err.value.for_round
+    assert client.get.call_count == 1
+    assert client.post.call_count == 1  # the sign-in token only
+
+
+def _live_client(*gets):
+    return _client(
+        posts=[
+            _api_ctx(body=_token_body(refresh="r2")),
+            _api_ctx(body=_token_body(access=_jwt() + "x", refresh="r3")),
+        ],
+        gets=list(gets),
+    )
+
+
+async def test_live_lookup_401_refreshes_once_like_the_app():
+    answer = {"status": {"type": "OUT_FOR_DELIVERY"}}
+    client = _live_client(_api_ctx(status=401), _api_ctx(body=answer))
+    session = GlsDeAccountSession(client, uid=UID, refresh_token="r1")
+    assert await session.async_get_live("P1") == answer
+    assert client.get.call_count == 2
+    assert client.post.call_count == 2
+
+
+async def test_live_lookup_401_after_the_refresh_waits_for_a_new_token():
+    client = _live_client(_api_ctx(status=401), _api_ctx(status=401))
+    session = GlsDeAccountSession(client, uid=UID, refresh_token="r1")
+    with pytest.raises(GlsLiveRefusedError) as err:
+        await session.async_get_live("P1")
+    assert not err.value.for_round
+    # Same token: not offered again, no request, no refresh.
+    with pytest.raises(GlsLiveRefusedError):
+        await session.async_get_live("P1")
+    assert client.get.call_count == 2
+    assert client.post.call_count == 2
+
+
+async def test_live_lookup_with_a_body_that_is_no_object_is_none():
+    _, session = _api_session([_api_ctx(body=[1, 2])])
+    assert await session.async_get_live("P1") is None

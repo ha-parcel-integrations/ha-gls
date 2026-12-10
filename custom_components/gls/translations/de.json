@@ -132,7 +132,11 @@
         "data": {
           "delivered_filter_type": "Zugestellte Pakete: filtern nach",
           "delivered_filter_amount": "Zugestellte Pakete: Anzahl",
-          "include_history": "Statusverlauf einbeziehen"
+          "include_history": "Statusverlauf einbeziehen",
+          "live_tracking": "Zusteller auf der Karte verfolgen"
+        },
+        "data_description": {
+          "live_tracking": "Am Zustelltag das GLS-Fahrzeug, das ein Paket bringt, auf der Karte zeigen, solange GLS es live verfolgt (ein Device-Tracker je Paket; alle 2 Minuten aktualisiert, solange ein Fahrzeug angezeigt wird). Standardmäßig aus: Die Position des Fahrzeugs kommt in die Nähe Ihrer Adresse."
         }
       }
     },
@@ -243,6 +247,11 @@
     "calendar": {
       "deliveries": {
         "name": "Zustellungen"
+      }
+    },
+    "device_tracker": {
+      "driver": {
+        "name": "Zusteller {barcode}"
       }
     },
     "sensor": {

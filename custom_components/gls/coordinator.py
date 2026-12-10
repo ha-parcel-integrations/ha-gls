@@ -7,6 +7,7 @@ fetch.
 
 from __future__ import annotations
 
+import asyncio
 from datetime import UTC, datetime, timedelta
 import hashlib
 import logging
@@ -19,17 +20,24 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_INCLUDE_HISTORY,
+    CONF_LIVE_TRACKING,
     DEFAULT_INCLUDE_HISTORY,
+    DEFAULT_LIVE_TRACKING,
     DOMAIN,
     HOT_INTERVAL_MINUTES,
     HOT_LOOKAHEAD_HOURS,
+    LIVE_INTERVAL_MINUTES,
+    LIVE_STAGGER_SECONDS,
     MID_INTERVAL_MINUTES,
     QUIET_WINDOW_END_HOUR,
     QUIET_WINDOW_START_HOUR,
     STAGGER_MINUTES,
+    GlsLiveRefusedError,
     ParcelStatus,
+    supports_live_tracking,
 )
 from .contents import ContentsStore, normalize_code
+from .live_delivery import driver_position, live_answer_position, live_answer_window
 from .parcels import _apply_delivered_filter, sort_parcels_by_ts
 
 _LOGGER = logging.getLogger(__name__)
@@ -39,6 +47,14 @@ def _stagger_minutes(entry_id: str) -> int:
     """Deterministic per-install offset, stable across restarts."""
     digest = hashlib.sha256(entry_id.encode()).hexdigest()
     return int(digest, 16) % STAGGER_MINUTES
+
+
+def live_poll_interval(entry_id: str) -> timedelta:
+    """The interval while a driver is shown, with a per-install offset in seconds."""
+    digest = hashlib.sha256(entry_id.encode()).hexdigest()
+    return timedelta(
+        minutes=LIVE_INTERVAL_MINUTES, seconds=int(digest, 16) % LIVE_STAGGER_SECONDS
+    )
 
 
 def _in_quiet_window(moment: datetime) -> bool:
@@ -159,6 +175,17 @@ class GlsBaseCoordinator(DataUpdateCoordinator[list[dict]]):
         # diagnostics. None before the first refresh, and whenever polling is
         # fully suspended (nothing tracked, or everything delivered).
         self._current_tier_minutes: int | None = None
+        # barcode -> where the driver bringing it is (``driver_position``), for
+        # the parcels out for delivery that GLS tracks live. Empty unless the
+        # live-tracking option is on. Kept out of ``raw``, events, the log and
+        # diagnostics: only the device trackers read it.
+        self.live: dict[str, dict] = {}
+        # False after a poll that could not fetch everything: a parcel missing
+        # from an incomplete ``live`` may still be on the van.
+        self.live_complete = True
+        # Codes whose live lookup refused the token this round: not asked again
+        # while the parcel stays out for delivery (no refresh, no retry).
+        self._live_refused: set[str] = set()
 
     @property
     def current_tier_minutes(self) -> int | None:
@@ -187,6 +214,13 @@ class GlsBaseCoordinator(DataUpdateCoordinator[list[dict]]):
         if device is not None:
             self._cached_device_id = device.id
         return self._cached_device_id
+
+    @property
+    def _live_tracking(self) -> bool:
+        """Whether the opt-in live-tracking option is enabled."""
+        return supports_live_tracking(self.config_entry) and bool(
+            self.config_entry.options.get(CONF_LIVE_TRACKING, DEFAULT_LIVE_TRACKING)
+        )
 
     @property
     def _include_history(self) -> bool:
@@ -232,16 +266,91 @@ class GlsBaseCoordinator(DataUpdateCoordinator[list[dict]]):
     async def _async_poll(self) -> list[dict]:
         raise NotImplementedError
 
+    async def _async_fetch_live(self, code: str, raw: dict) -> dict | None:
+        """The carrier's own live lookup for one parcel out for delivery.
+
+        ``None`` where the source has none; the parcel's payload then is the
+        only place the driver can come from.
+        """
+        return None
+
+    async def _async_live_answers(
+        self, entries: list[tuple[str, dict]], raws: dict[str, dict]
+    ) -> dict[str, dict]:
+        """Live lookups for the parcels out for delivery, with the option on.
+
+        Only then: nothing extra is requested for anyone else. A failed
+        lookup is no answer and never fails the poll.
+        """
+        if not self._live_tracking:
+            return {}
+        on_round = {
+            code
+            for code, parcel in entries
+            if code in raws
+            and parcel.get("barcode")
+            and parcel["status"] == ParcelStatus.OUT_FOR_DELIVERY
+        }
+        # A refusal holds for the round; a parcel off the van starts afresh.
+        self._live_refused &= on_round
+        wanted = [
+            (code, raws[code])
+            for code, _parcel in entries
+            if code in on_round and code not in self._live_refused
+        ]
+        results = await asyncio.gather(
+            *(self._async_fetch_live(code, raw) for code, raw in wanted),
+            return_exceptions=True,
+        )
+        answers: dict[str, dict] = {}
+        for (code, _raw), result in zip(wanted, results, strict=True):
+            if isinstance(result, BaseException):
+                if not isinstance(result, Exception):
+                    raise result
+                if isinstance(result, GlsLiveRefusedError):
+                    # A 403 holds for the round; a 401 the transport answers
+                    # itself (one refresh, then not until the token changes).
+                    if result.for_round:
+                        self._live_refused.add(code)
+                    continue
+                _LOGGER.debug(
+                    "GLS live tracking lookup failed: %s", type(result).__name__
+                )
+                continue
+            if result is not None:
+                answers[code] = result
+        return answers
+
     def _finish_update(
         self,
         entries: list[tuple[str, dict]],
         *,
         successful: bool,
         discovery_minutes: int | None = None,
+        raws: dict[str, dict] | None = None,
+        live_answers: dict[str, dict] | None = None,
     ) -> list[dict]:
-        """Publish a complete normalized snapshot using the shared parcel lifecycle."""
+        """Publish a complete normalized snapshot using the shared parcel lifecycle.
+
+        ``raws`` maps each entry's code to the payload it was normalized from,
+        ``live_answers`` to the carrier's own live lookup
+        (``_async_live_answers``); only the live-tracking option reads the
+        driver's position from them.
+        """
         for code, parcel in entries:
             self._apply_contents(parcel, code)
+        # The live lookup's arrival window is the parcel's own planned window
+        # while it is out for delivery, so the next-delivery sensor, the
+        # calendar and the events get it too (as NL's payload already does).
+        if self._live_tracking:
+            for code, parcel in entries:
+                answer = (live_answers or {}).get(code)
+                if answer is None or parcel["status"] != ParcelStatus.OUT_FOR_DELIVERY:
+                    continue
+                planned_from, planned_to = live_answer_window(answer)
+                if planned_from is not None:
+                    parcel["planned_from"] = planned_from
+                    parcel["planned_to"] = planned_to
         self._parcel_codes = {id(parcel): code for code, parcel in entries}
         self.known_codes = frozenset(
             normalize_code(value)
@@ -277,6 +386,9 @@ class GlsBaseCoordinator(DataUpdateCoordinator[list[dict]]):
         if successful:
             self.last_success_time = datetime.now(UTC)
 
+        self.live = self._live_positions(entries, raws or {}, live_answers or {})
+        self.live_complete = successful
+
         now = dt_util.now()
         self._current_tier_minutes = (
             _hottest_tier_minutes(normalized_active, now) or discovery_minutes
@@ -284,8 +396,40 @@ class GlsBaseCoordinator(DataUpdateCoordinator[list[dict]]):
         self.update_interval = _next_update_interval(
             now, self._current_tier_minutes, self.config_entry.entry_id
         )
+        if self.live:
+            # The driver's position is the point of the option; at the hot
+            # tier it would only jump every quarter of an hour.
+            self.update_interval = live_poll_interval(self.config_entry.entry_id)
 
         return normalized_active
+
+    def _live_positions(
+        self,
+        entries: list[tuple[str, dict]],
+        raws: dict[str, dict],
+        live_answers: dict[str, dict],
+    ) -> dict[str, dict]:
+        """Where the driver is for each parcel out for delivery, with the option on."""
+        if not self._live_tracking:
+            return {}
+        live: dict[str, dict] = {}
+        for code, parcel in entries:
+            barcode = parcel.get("barcode")
+            raw = raws.get(code)
+            if (
+                not barcode
+                or raw is None
+                or parcel["status"] != ParcelStatus.OUT_FOR_DELIVERY
+            ):
+                continue
+            # The live lookup wins, as in the GLS app; the payload's own live
+            # block is the fallback while the lookup settles nothing.
+            settled, position = live_answer_position(live_answers.get(code))
+            if not settled:
+                position = driver_position(raw)
+            if position is not None:
+                live[barcode] = position
+        return live
 
     def _fire_change_events(self, parcels: list[dict]) -> None:
         """Fire registered / status-changed / delivered / delivery-time events.

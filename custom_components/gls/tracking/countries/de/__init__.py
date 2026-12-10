@@ -16,25 +16,30 @@ equivalent — see :mod:`.session`.
 
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime
 import json
 import logging
 from typing import Any
+from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
 import aiohttp
 
 from ....const import (
+    GLS_DE_RTT_SESSION_ID,
+    GLS_DE_RTT_URL,
     GLS_DE_TRACKING_DETAIL_URL,
     GLS_DE_TRACKINGS_ADD_URL,
     HISTORY_MAX_EVENTS,
     TRACKING_URL,
     GlsApiError,
+    GlsLiveRefusedError,
     ParcelStatus,
 )
 from ....delivery_window import is_pickup
 from ....live_delivery import with_stops_away
-from .session import GlsDeSession
+from .session import GlsDeSession, GlsDeSessionError
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -94,11 +99,13 @@ async def _async_do_request(
     url: str,
     token: str,
     json_body: dict[str, Any] | None,
+    extra_headers: dict[str, str] | None = None,
 ) -> tuple[dict[str, Any] | None, int]:
     """One HTTP call against the DE parcel backend; returns (body, status)."""
     headers = {
         "Authorization": f"Bearer {token}",
         "Accept-Language": _ACCEPT_LANGUAGE,
+        **(extra_headers or {}),
     }
     async with session.request(
         method, url, headers=headers, json=json_body
@@ -120,6 +127,7 @@ async def _async_request(
     url: str,
     *,
     json_body: dict[str, Any] | None = None,
+    extra_headers: dict[str, str] | None = None,
 ) -> tuple[dict[str, Any] | None, int]:
     """Request with the session's bearer, refreshing once on a 401.
 
@@ -127,11 +135,64 @@ async def _async_request(
     not) is final.
     """
     token = await de_session.async_get_token()
-    body, status = await _async_do_request(session, method, url, token, json_body)
+    body, status = await _async_do_request(
+        session, method, url, token, json_body, extra_headers
+    )
     if status == 401:
         token = await de_session.async_handle_unauthorized()
-        body, status = await _async_do_request(session, method, url, token, json_body)
+        body, status = await _async_do_request(
+            session, method, url, token, json_body, extra_headers
+        )
     return body, status
+
+
+# The live lookup is an extra; it must never hold up or fail the poll.
+_RTT_TIMEOUT_SECONDS = 15
+
+
+async def async_get_rtt_de(
+    session: aiohttp.ClientSession,
+    de_session: GlsDeSession,
+    parcel_number: str,
+) -> dict[str, Any] | None:
+    """The real-time tracking answer for one parcel, or ``None`` without one.
+
+    ``204`` is "no live data". Every failure is ``None`` too, with one debug
+    line naming only the kind of failure: the answer is near the
+    recipient's address, so nothing of it is ever logged. A 401/403 raises
+    ``GlsLiveRefusedError`` and is never answered with a token refresh: the
+    service may simply not accept this token, and refreshing would cost two
+    extra requests per parcel on every live poll.
+    """
+    url = GLS_DE_RTT_URL.format(parcel_number=quote(parcel_number, safe=""))
+    headers = {"Accept": "application/json", "x-session-id": GLS_DE_RTT_SESSION_ID}
+    try:
+        async with asyncio.timeout(_RTT_TIMEOUT_SECONDS):
+            token = await de_session.async_get_token()
+            if token == de_session.rtt_refused_token:
+                raise GlsLiveRefusedError(for_round=False)
+            body, status = await _async_do_request(
+                session, "GET", url, token, None, headers
+            )
+            if status == 401:
+                # As the GLS app does: one token refresh, one retry.
+                token = await de_session.async_handle_unauthorized()
+                body, status = await _async_do_request(
+                    session, "GET", url, token, None, headers
+                )
+                if status == 401:
+                    de_session.rtt_refused_token = token
+    except (aiohttp.ClientError, TimeoutError, GlsDeSessionError) as err:
+        _LOGGER.debug("GLS Germany live tracking unavailable: %s", type(err).__name__)
+        return None
+    if status in (401, 403):
+        _LOGGER.debug("GLS Germany live tracking refused the token (HTTP %s)", status)
+        raise GlsLiveRefusedError(for_round=status == 403)
+    if status == 200 and isinstance(body, dict):
+        return body
+    if status != 204:
+        _LOGGER.debug("GLS Germany live tracking answered HTTP %s", status)
+    return None
 
 
 async def _async_add_parcel(
@@ -712,6 +773,7 @@ def normalize_parcel_de(
 __all__ = [
     "GlsDeSession",
     "async_get_parcel_de",
+    "async_get_rtt_de",
     "map_parcel_status_de",
     "normalize_parcel_de",
 ]
