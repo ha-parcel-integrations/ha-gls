@@ -44,6 +44,7 @@ from ....const import (
     GLS_DE_RTT_SESSION_ID,
     GLS_DE_RTT_URL,
     GLS_DE_TRACKINGS_ADD_URL,
+    GlsLiveRefusedError,
 )
 from ...errors import GlsAccountApiError, GlsAccountAuthError
 
@@ -566,14 +567,25 @@ class GlsDeAccountSession:
         The inbox rows carry no live block, so a parcel out for delivery is
         looked up here, with the account's own token. ``204`` and every
         failure are ``None``: the lookup is an extra and never fails the poll,
-        and nothing of the answer is logged (it is near the address).
+        and nothing of the answer is logged (it is near the address). A 401/403
+        raises ``GlsLiveRefusedError`` without refreshing the token: the
+        service may not accept it at all, and a refresh per parcel and poll
+        would cost the account's sign-in for nothing.
         """
         try:
-            body = await self._api_request(
+            token = await self.async_get_token()
+            body = await self._raw_api(
                 GLS_DE_RTT_URL.format(parcel_number=quote(parcel_number, safe="")),
-                extra_headers={"x-session-id": GLS_DE_RTT_SESSION_ID},
+                token,
+                {"x-session-id": GLS_DE_RTT_SESSION_ID},
             )
         except GlsDeAccountApiError as err:
+            if err.status_code in (401, 403):
+                _LOGGER.debug(
+                    "GLS Germany live tracking refused the token (HTTP %s)",
+                    err.status_code,
+                )
+                raise GlsLiveRefusedError from None
             if err.status_code != 204:
                 _LOGGER.debug(
                     "GLS Germany live tracking unavailable (HTTP %s)", err.status_code

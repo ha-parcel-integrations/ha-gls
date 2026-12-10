@@ -10,6 +10,7 @@ from custom_components.gls.const import ParcelStatus
 from custom_components.gls.live_delivery import (
     driver_position,
     live_answer_position,
+    live_answer_window,
     with_stops_away,
 )
 from custom_components.gls.tracking.countries.nl import normalize_parcel_nl
@@ -94,8 +95,6 @@ def test_driver_position_reads_the_likely_shapes(value):
         "latitude": 52.1,
         "longitude": 5.1,
         "stops_away": 4,
-        "eta_from": None,
-        "eta_to": None,
     }
 
 
@@ -105,8 +104,6 @@ def test_driver_position_reads_germany():
         "latitude": 52.1,
         "longitude": 5.1,
         "stops_away": 2,
-        "eta_from": None,
-        "eta_to": None,
     }
 
 
@@ -162,7 +159,7 @@ def _answer(**status):
     return {"status": status}
 
 
-def test_live_answer_reads_position_stops_and_window():
+def test_live_answer_reads_position_and_stops():
     settled, position = live_answer_position(
         _answer(
             type="OUT_FOR_DELIVERY",
@@ -173,14 +170,33 @@ def test_live_answer_reads_position_stops_and_window():
         )
     )
     assert settled
-    assert position == {
-        "latitude": 50.1,
-        "longitude": 6.1,
-        "stops_away": 3,
-        "eta_from": "2026-12-10T10:00:00+01:00",
-        # A naive time is Berlin time.
-        "eta_to": "2026-12-10T12:00:00+01:00",
-    }
+    # The arrival window is the parcel's planned window, not the tracker's.
+    assert position == {"latitude": 50.1, "longitude": 6.1, "stops_away": 3}
+
+
+def test_live_answer_window_is_the_planned_window():
+    answer = _answer(
+        type="OUT_FOR_DELIVERY",
+        etaTimestampMin="2026-12-10T10:00:00+01:00",
+        etaTimestampMax="2026-12-10 12:00:00",
+    )
+    # A naive time is Berlin time.
+    assert live_answer_window(answer) == (
+        "2026-12-10T10:00:00+01:00",
+        "2026-12-10T12:00:00+01:00",
+    )
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        None,
+        {"status": None},
+        _answer(type="DELIVERED", etaTimestampMin="2026-12-10T10:00:00+01:00"),
+    ],
+)
+def test_live_answer_window_only_on_the_round(answer):
+    assert live_answer_window(answer) == (None, None)
 
 
 @pytest.mark.parametrize("kind", ["DELIVERED", "NOT_DELIVERED", "BLOCKED"])
@@ -222,10 +238,7 @@ def test_an_unreadable_window_is_dropped_and_named_once(caplog):
         etaTimestampMax="2026-13-45 10:00:00",
     )
     for _ in range(2):
-        settled, position = live_answer_position(answer)
-        assert settled
-        assert position["eta_from"] is None
-        assert position["eta_to"] is None
+        assert live_answer_window(answer) == (None, None)
     assert caplog.text.count("status.etaTimestampMin: int") == 1
     assert caplog.text.count("status.etaTimestampMax: str") == 1
     assert "1765357200" not in caplog.text

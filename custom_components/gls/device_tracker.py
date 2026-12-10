@@ -91,9 +91,6 @@ class GlsDriver(CoordinatorEntity[GlsBaseCoordinator], TrackerEntity):
             "barcode": self._barcode,
             "stops_remaining": stops,
             "next_stop": stops == 1,
-            # The arrival window GLS shows with the driver (Germany only).
-            "eta_from": position.get("eta_from") if position else None,
-            "eta_to": position.get("eta_to") if position else None,
         }
 
     @property

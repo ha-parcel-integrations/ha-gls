@@ -384,7 +384,9 @@ data, unrecorded) — don't surface them elsewhere.
 drops it (NL `deliveryStatus.driverPosition`, DE
 `realTimeTrackingInformation.position`) and publishes `raw.stops_away` from
 `remainingStops` while out for delivery. The opt-in `live_tracking` option
-(off by default, every source) feeds a driver `device_tracker` per parcel:
+(off by default; offered, and the tracker platform loaded, only for NL and DE
+hubs and the German account — `supports_live_tracking`) feeds a driver
+`device_tracker` per parcel:
 `GlsBaseCoordinator._finish_update` gets each entry's unpublished payload
 (`raws`), and `live_delivery.driver_position` reads the position only for a
 parcel `out_for_delivery` into `coordinator.live` — never into events, the log
@@ -405,15 +407,19 @@ option on every DE parcel `out_for_delivery` gets one lookup per poll
 (`DELIVERED`/`NOT_DELIVERED`/`BLOCKED`) hides the driver even if the details
 still carry one. The lookup is an extra: every failure is `None`, never a
 failed poll, and **never ask it without the option** or for a parcel that is
-not out for delivery. Nothing of the answer is logged; the arrival bounds go
-to the tracker only.
+not out for delivery. A 401/403 never refreshes the token
+(`GlsLiveRefusedError`): that parcel is not asked again while it stays out for
+delivery. Nothing of the answer is logged; the arrival bounds become the
+parcel's `planned_from`/`planned_to` (`live_answer_window`), never tracker
+attributes.
 
 ## Parcel contract: window, pickup, delivered
 
 - `delivery_window.py` holds the helpers every country shares (`planned_window`,
   `planned_for_status`, `is_pickup`); never copy them into a country.
 - `planned_*` are emptied at `at_pickup_point`, `returning` and `delivered`. NL
-  is the only country with a delivery window; a single moment runs to 23:59:59
+  is the only country whose payload has a delivery window (DE gets one only from
+  the live lookup, with `live_tracking` on, while out for delivery); a single moment runs to 23:59:59
   of the Amsterdam day, also for a `Z` moment (22:30Z ends the next day), and a
   naive ETA is Amsterdam time. US `estimatedDeliveryDate` is a date only: it
   maps to 00:00:00-23:59:59 of that day in the Home Assistant zone, through the

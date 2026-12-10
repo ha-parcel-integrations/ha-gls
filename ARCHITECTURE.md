@@ -699,9 +699,19 @@ answer win: a position is shown, a finished round (`DELIVERED`,
 `NOT_DELIVERED`, `BLOCKED`) shows no driver even if the details still carry
 one, and anything else (`UNKNOWN`, no position, no answer) falls back to
 `driver_position`. A lookup never fails the poll: every failure is `None`
-with one debug line naming only the kind of failure. The arrival bounds go to
-the tracker as `eta_from`/`eta_to` (ISO 8601; a naive time is Berlin time);
-their format is unconfirmed, so an unreadable one is dropped and named once.
+with one debug line naming only the kind of failure. A 401/403 is no reason
+to refresh the token: `GlsLiveRefusedError` makes it "no live data", and the
+coordinator does not ask again for that parcel while it stays out for
+delivery (`_live_refused`). The arrival bounds become the parcel's own
+`planned_from`/`planned_to` while it is out for delivery
+(`live_answer_window`, through the shared `planned_window` in Berlin time; a
+naive time is Berlin time), so the next-delivery sensor, the calendar and the
+events get them, as NL's `deliveryStatus.etaTimestampMin/Max` already do.
+Their format is unconfirmed, so an unreadable one is dropped and named once.
+The option is offered, and the `device_tracker` platform loaded, only for a
+hub or account in a country that can send a driver
+(`LIVE_TRACKING_COUNTRIES`: NL, DE; `supports_live_tracking`,
+`entry_platforms`).
 Neither the answer nor anything from it reaches `raw`, events, the log or
 diagnostics. Still to confirm on a real delivery: whether the anonymous and
 the account token are both accepted on this `protected/` path, the format of

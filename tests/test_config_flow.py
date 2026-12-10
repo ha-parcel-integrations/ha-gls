@@ -806,18 +806,19 @@ async def test_account_options_offer_settings_and_refresh_in_place(hass):
         result = await hass.config_entries.options.async_init(entry.entry_id)
         assert result["type"] == "form"
         assert result["step_id"] == "settings"
+        # Denmark never sends a driver's position: no live-tracking option.
+        assert CONF_LIVE_TRACKING not in result["data_schema"].schema
         result = await hass.config_entries.options.async_configure(
             result["flow_id"],
             {
                 CONF_DELIVERED_FILTER_TYPE: "parcels",
                 CONF_DELIVERED_FILTER_AMOUNT: 3,
                 CONF_INCLUDE_HISTORY: True,
-                CONF_LIVE_TRACKING: True,
             },
         )
         await hass.async_block_till_done()
     assert result["data"][CONF_INCLUDE_HISTORY] is True
-    assert result["data"][CONF_LIVE_TRACKING] is True
+    assert result["data"][CONF_LIVE_TRACKING] is False
     assert CONF_PARCELS not in result["data"]
     assert entry.options[CONF_INCLUDE_HISTORY] is True
     assert entry.state is ConfigEntryState.LOADED

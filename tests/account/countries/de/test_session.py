@@ -22,6 +22,7 @@ from custom_components.gls.account.countries.de.session import (
 )
 from custom_components.gls.account.errors import GlsAccountFeedError
 from custom_components.gls.account.feed import complete_items
+from custom_components.gls.const import GlsLiveRefusedError
 from tests.account.countries.pl.test_session import (
     _api_ctx,
     _async_cm,
@@ -667,6 +668,16 @@ async def test_live_lookup_uses_the_account_bearer_and_the_app_session_id():
 async def test_live_lookup_without_data_or_failing_is_none(status):
     _, session = _api_session([_api_ctx(status=status)])
     assert await session.async_get_live("P1") is None
+
+
+@pytest.mark.parametrize("status", [401, 403])
+async def test_live_lookup_refusal_raises_without_a_token_refresh(status):
+    client, session = _api_session(
+        [_api_ctx(status=status), _api_ctx(body={"status": {}})]
+    )
+    with pytest.raises(GlsLiveRefusedError):
+        await session.async_get_live("P1")
+    assert client.get.call_count == 1
 
 
 async def test_live_lookup_with_a_body_that_is_no_object_is_none():

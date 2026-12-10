@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo
 from homeassistant.util import dt as dt_util
 
 from .const import ParcelStatus
+from .delivery_window import planned_window
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -131,8 +132,6 @@ def driver_position(raw: dict) -> dict | None:
             "latitude": position[0],
             "longitude": position[1],
             "stops_away": _stop_count(live.get("remainingStops")),
-            "eta_from": None,
-            "eta_to": None,
         }
     return None
 
@@ -208,6 +207,21 @@ def live_answer_position(answer: Any) -> tuple[bool, dict | None]:
         "latitude": position[0],
         "longitude": position[1],
         "stops_away": _stop_count(status.get("remainingStops")),
-        "eta_from": _eta(status, "etaTimestampMin"),
-        "eta_to": _eta(status, "etaTimestampMax"),
     }
+
+
+def live_answer_window(answer: Any) -> tuple[str | None, str | None]:
+    """The arrival window of a live lookup as ``(planned_from, planned_to)``.
+
+    Only while the answer says the parcel is on the round; the bounds go
+    through the shared ``planned_window`` in Berlin time, so they take the
+    canonical window shape of every other source.
+    """
+    status = answer.get("status") if isinstance(answer, dict) else None
+    if not isinstance(status, dict) or status.get("type") != _LIVE_SHOWN:
+        return None, None
+    return planned_window(
+        _eta(status, "etaTimestampMin"),
+        _eta(status, "etaTimestampMax"),
+        zone=_BERLIN,
+    )

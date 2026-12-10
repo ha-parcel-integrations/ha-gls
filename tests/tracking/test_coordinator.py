@@ -23,6 +23,7 @@ from custom_components.gls.const import (
     KNOWN_CAPABILITIES,
     MID_INTERVAL_MINUTES,
     STAGGER_MINUTES,
+    GlsLiveRefusedError,
     ParcelStatus,
 )
 from custom_components.gls.coordinator import live_poll_interval
@@ -626,8 +627,6 @@ async def test_live_tracking_shows_the_driver_and_polls_every_two_minutes(hass):
             "latitude": 52.1,
             "longitude": 5.1,
             "stops_away": 4,
-            "eta_from": None,
-            "eta_to": None,
         }
     }
     assert coordinator.live_complete
@@ -674,6 +673,7 @@ _LIVE_ANSWER = {
         "position": {"latitude": 50.1, "longitude": 6.1},
         "remainingStops": 2,
         "etaTimestampMin": "2026-12-10T10:00:00+01:00",
+        "etaTimestampMax": "2026-12-10T12:00:00+01:00",
     }
 }
 
@@ -688,7 +688,10 @@ async def test_live_lookup_wins_over_the_payload(hass):
     position = coordinator.live[parcels[0]["barcode"]]
     assert (position["latitude"], position["longitude"]) == (50.1, 6.1)
     assert position["stops_away"] == 2
-    assert position["eta_from"] == "2026-12-10T10:00:00+01:00"
+    # The arrival window is the parcel's planned window, not the tracker's.
+    assert "eta_from" not in position
+    assert parcels[0]["planned_from"] == "2026-12-10T10:00:00+01:00"
+    assert parcels[0]["planned_to"] == "2026-12-10T12:00:00+01:00"
     # Neither the lookup nor its position reaches the published parcel.
     assert "status" not in parcels[0]["raw"]
 
@@ -720,6 +723,50 @@ async def test_a_failed_lookup_falls_back_to_the_payload(hass):
     coordinator = GlsCoordinator(hass, client, entry)
     parcels = await coordinator._async_update_data()
     assert coordinator.live[parcels[0]["barcode"]]["latitude"] == 52.1
+
+
+async def test_a_refused_lookup_is_not_asked_again_this_round(hass):
+    coordinator, _ = await _live_coordinator(
+        hass, _driving({"latitude": 52.1, "longitude": 5.1}), live_tracking=True
+    )
+    client = coordinator._client
+    client.async_get_live.reset_mock()
+    client.async_get_live.side_effect = GlsLiveRefusedError
+    parcels = await coordinator._async_update_data()
+    # Refused: no data from the lookup, the payload's own block still counts.
+    assert coordinator.live[parcels[0]["barcode"]]["latitude"] == 52.1
+    await coordinator._async_update_data()
+    assert client.async_get_live.await_count == 1
+    # Off the van, the refusal is forgotten; back on the round it asks again.
+    code = next(iter(coordinator._live_refused))
+    off_the_van = {"barcode": code, "status": ParcelStatus.IN_TRANSIT}
+    assert (
+        await coordinator._async_live_answers([(code, off_the_van)], {code: {}}) == {}
+    )
+    assert not coordinator._live_refused
+    await coordinator._async_update_data()
+    assert client.async_get_live.await_count == 2
+
+
+async def test_no_live_tracking_where_no_driver_is_ever_sent(hass):
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        options={
+            CONF_COUNTRY: "CZ",
+            CONF_PARCELS: [{CONF_PARCEL_NO: ACTIVE_NO, CONF_POSTAL_CODE: "1234AB"}],
+            CONF_LIVE_TRACKING: True,
+        },
+        unique_id=DOMAIN,
+    )
+    entry.add_to_hass(hass)
+    client = AsyncMock()
+    client.async_get_parcel.return_value = _driving(
+        {"latitude": 52.1, "longitude": 5.1}
+    )
+    coordinator = GlsCoordinator(hass, client, entry)
+    await coordinator._async_update_data()
+    assert coordinator.live == {}
+    client.async_get_live.assert_not_called()
 
 
 async def test_no_live_lookup_without_the_option(hass):

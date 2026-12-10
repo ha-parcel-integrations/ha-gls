@@ -46,23 +46,7 @@ def test_tracker_reads_the_driver():
         "barcode": "P1",
         "stops_remaining": 3,
         "next_stop": False,
-        "eta_from": None,
-        "eta_to": None,
     }
-
-
-def test_tracker_shows_the_arrival_window():
-    window = {
-        "eta_from": "2026-12-10T10:00:00+01:00",
-        "eta_to": "2026-12-10T12:00:00+01:00",
-    }
-    tracker = GlsDriver(
-        _coordinator({"P1": {**_POSITION, **window}}),
-        MagicMock(entry_id="e1", options={}),
-        "P1",
-    )
-    assert tracker.extra_state_attributes["eta_from"] == window["eta_from"]
-    assert tracker.extra_state_attributes["eta_to"] == window["eta_to"]
 
 
 def test_tracker_next_stop():

@@ -44,6 +44,7 @@ from .const import (
     SOURCE_ACCOUNT,
     SOURCE_TRACKING,
     is_account_entry,
+    supports_live_tracking,
 )
 from .tracking.countries.de.session import GlsDeSession, GlsDeSessionError
 
@@ -487,11 +488,22 @@ class GlsOptionsFlowHandler(OptionsFlow):
                         user_input[CONF_DELIVERED_FILTER_AMOUNT]
                     ),
                     CONF_INCLUDE_HISTORY: bool(user_input[CONF_INCLUDE_HISTORY]),
-                    CONF_LIVE_TRACKING: bool(user_input[CONF_LIVE_TRACKING]),
+                    # Only a hub that can show a driver offers the option.
+                    CONF_LIVE_TRACKING: bool(
+                        user_input.get(CONF_LIVE_TRACKING, DEFAULT_LIVE_TRACKING)
+                    ),
                 },
             )
 
         current = self.config_entry.options
+        live: dict[Any, Any] = {}
+        if supports_live_tracking(self.config_entry):
+            live[
+                vol.Required(
+                    CONF_LIVE_TRACKING,
+                    default=current.get(CONF_LIVE_TRACKING, DEFAULT_LIVE_TRACKING),
+                )
+            ] = selector.BooleanSelector()
         return self.async_show_form(
             step_id="settings",
             data_schema=vol.Schema(
@@ -525,10 +537,7 @@ class GlsOptionsFlowHandler(OptionsFlow):
                             CONF_INCLUDE_HISTORY, DEFAULT_INCLUDE_HISTORY
                         ),
                     ): selector.BooleanSelector(),
-                    vol.Required(
-                        CONF_LIVE_TRACKING,
-                        default=current.get(CONF_LIVE_TRACKING, DEFAULT_LIVE_TRACKING),
-                    ): selector.BooleanSelector(),
+                    **live,
                 }
             ),
         )

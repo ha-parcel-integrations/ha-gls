@@ -32,10 +32,12 @@ from .const import (
     QUIET_WINDOW_END_HOUR,
     QUIET_WINDOW_START_HOUR,
     STAGGER_MINUTES,
+    GlsLiveRefusedError,
     ParcelStatus,
+    supports_live_tracking,
 )
 from .contents import ContentsStore, normalize_code
-from .live_delivery import driver_position, live_answer_position
+from .live_delivery import driver_position, live_answer_position, live_answer_window
 from .parcels import _apply_delivered_filter, sort_parcels_by_ts
 
 _LOGGER = logging.getLogger(__name__)
@@ -181,6 +183,9 @@ class GlsBaseCoordinator(DataUpdateCoordinator[list[dict]]):
         # False after a poll that could not fetch everything: a parcel missing
         # from an incomplete ``live`` may still be on the van.
         self.live_complete = True
+        # Codes whose live lookup refused the token this round: not asked again
+        # while the parcel stays out for delivery (no refresh, no retry).
+        self._live_refused: set[str] = set()
 
     @property
     def current_tier_minutes(self) -> int | None:
@@ -213,7 +218,7 @@ class GlsBaseCoordinator(DataUpdateCoordinator[list[dict]]):
     @property
     def _live_tracking(self) -> bool:
         """Whether the opt-in live-tracking option is enabled."""
-        return bool(
+        return supports_live_tracking(self.config_entry) and bool(
             self.config_entry.options.get(CONF_LIVE_TRACKING, DEFAULT_LIVE_TRACKING)
         )
 
@@ -279,12 +284,19 @@ class GlsBaseCoordinator(DataUpdateCoordinator[list[dict]]):
         """
         if not self._live_tracking:
             return {}
-        wanted = [
-            (code, raws[code])
+        on_round = {
+            code
             for code, parcel in entries
             if code in raws
             and parcel.get("barcode")
             and parcel["status"] == ParcelStatus.OUT_FOR_DELIVERY
+        }
+        # A refusal holds for the round; a parcel off the van starts afresh.
+        self._live_refused &= on_round
+        wanted = [
+            (code, raws[code])
+            for code, _parcel in entries
+            if code in on_round and code not in self._live_refused
         ]
         results = await asyncio.gather(
             *(self._async_fetch_live(code, raw) for code, raw in wanted),
@@ -295,6 +307,9 @@ class GlsBaseCoordinator(DataUpdateCoordinator[list[dict]]):
             if isinstance(result, BaseException):
                 if not isinstance(result, Exception):
                     raise result
+                if isinstance(result, GlsLiveRefusedError):
+                    self._live_refused.add(code)
+                    continue
                 _LOGGER.debug(
                     "GLS live tracking lookup failed: %s", type(result).__name__
                 )
@@ -321,6 +336,18 @@ class GlsBaseCoordinator(DataUpdateCoordinator[list[dict]]):
         """
         for code, parcel in entries:
             self._apply_contents(parcel, code)
+        # The live lookup's arrival window is the parcel's own planned window
+        # while it is out for delivery, so the next-delivery sensor, the
+        # calendar and the events get it too (as NL's payload already does).
+        if self._live_tracking:
+            for code, parcel in entries:
+                answer = (live_answers or {}).get(code)
+                if answer is None or parcel["status"] != ParcelStatus.OUT_FOR_DELIVERY:
+                    continue
+                planned_from, planned_to = live_answer_window(answer)
+                if planned_from is not None:
+                    parcel["planned_from"] = planned_from
+                    parcel["planned_to"] = planned_to
         self._parcel_codes = {id(parcel): code for code, parcel in entries}
         self.known_codes = frozenset(
             normalize_code(value)

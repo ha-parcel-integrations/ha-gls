@@ -191,7 +191,7 @@ Click **Configure** on the integration card — a menu with two pages:
 |---|---|
 | Delivered parcels: filter by / amount | Keep delivered parcels in the delivered sensor for the last N **days**, or keep only the N most recent (**parcels**). Default: 7 days. Parcels stay tracked — this only controls the sensor. |
 | Include status history | Add a per-parcel status history attribute. **Off by default.** |
-| Follow the driver on the map | A `device_tracker` per parcel out for delivery that shows the GLS driver on the map while GLS tracks the round live (Netherlands, Germany), checked every 2 minutes while a driver is shown. In Germany this asks GLS's live tracking service once per poll for each parcel out for delivery, as the GLS app does. **Off by default:** the position comes near your address. |
+| Follow the driver on the map | A `device_tracker` per parcel out for delivery that shows the GLS driver on the map while GLS tracks the round live, checked every 2 minutes while a driver is shown. In Germany this asks GLS's live tracking service once per poll for each parcel out for delivery, as the GLS app does. **Off by default:** the position comes near your address. Offered only for hubs in the Netherlands and Germany and the German account; elsewhere GLS sends no driver. |
 
 ## Dynamic polling
 
@@ -233,7 +233,7 @@ friendly-name pattern (with multiple hubs each carries its own postcode):
 | `GLS (postcode) Delivered parcels` | Recently delivered tracked parcels (retention configurable) |
 | `GLS (postcode) Deliveries` | Read-only calendar of expected deliveries, no extra API calls |
 | `GLS (postcode) Last successful update` | Diagnostic timestamp of the last successful poll |
-| `GLS (postcode) Driver <number>` | Only with **Follow the driver on the map** on: the driver bringing a parcel, while GLS tracks the round live; attributes `stops_remaining`, `next_stop` and, in Germany, the arrival window `eta_from`/`eta_to` |
+| `GLS (postcode) Driver <number>` | Only with **Follow the driver on the map** on: the driver bringing a parcel, while GLS tracks the round live; attributes `stops_remaining` and `next_stop`. In Germany the arrival window GLS shows with the driver becomes the parcel's planned delivery window (next delivery, calendar) |
 
 A **`GLS (postcode) Deliveries`** calendar entity is also created, showing
 expected delivery dates for active parcels — read-only, no extra API calls.

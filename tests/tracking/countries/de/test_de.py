@@ -18,7 +18,7 @@ from unittest.mock import AsyncMock, MagicMock
 import aiohttp
 import pytest
 
-from custom_components.gls.const import GlsApiError, ParcelStatus
+from custom_components.gls.const import GlsApiError, GlsLiveRefusedError, ParcelStatus
 from custom_components.gls.tracking.countries import de as de_module
 from custom_components.gls.tracking.countries.de import (
     async_get_parcel_de,
@@ -1029,20 +1029,21 @@ async def test_rtt_204_is_no_live_data():
     assert await de_module.async_get_rtt_de(session, _de_session(), "P") is None
 
 
-async def test_rtt_refreshes_once_on_401():
-    session = _session_with(_ctx(401), _ctx(200, _RTT_ANSWER))
+@pytest.mark.parametrize("status", [401, 403])
+async def test_rtt_refusal_raises_without_a_token_refresh(status, caplog):
+    session = _session_with(_ctx(status, {"secret": "value"}), _ctx(200, _RTT_ANSWER))
     de_session = _de_session()
-    assert await de_module.async_get_rtt_de(session, de_session, "P") == _RTT_ANSWER
-    de_session.async_handle_unauthorized.assert_awaited_once()
-    assert (
-        session.request.call_args_list[1].kwargs["headers"]["Authorization"]
-        == "Bearer tok-refreshed"
-    )
+    caplog.set_level("DEBUG")
+    with pytest.raises(GlsLiveRefusedError):
+        await de_module.async_get_rtt_de(session, de_session, "P")
+    # One request, no validate, no retry.
+    assert session.request.call_count == 1
+    de_session.async_handle_unauthorized.assert_not_awaited()
+    assert "value" not in caplog.text
 
 
-@pytest.mark.parametrize("status", [401, 403, 500])
-async def test_rtt_rejection_is_none_and_never_raises(status, caplog):
-    session = _session_with(_ctx(status, {"secret": "value"}), _ctx(status))
+async def test_rtt_other_rejection_is_none(caplog):
+    session = _session_with(_ctx(500, {"secret": "value"}))
     caplog.set_level("DEBUG")
     assert await de_module.async_get_rtt_de(session, _de_session(), "P") is None
     assert "value" not in caplog.text

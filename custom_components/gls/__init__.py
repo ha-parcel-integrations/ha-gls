@@ -21,7 +21,7 @@ from .const import (
     COUNTRIES,
     DEFAULT_COUNTRY,
     DOMAIN,
-    PLATFORMS,
+    entry_platforms,
     is_account_entry,
 )
 from .contents import ContentsStore
@@ -140,7 +140,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: GlsConfigEntry) -> bool:
         options=dict(entry.options),
     )
 
-    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    await hass.config_entries.async_forward_entry_setups(entry, entry_platforms(entry))
 
     # Apply option changes (added/removed parcels, history) live via
     # a coordinator refresh — no reload — so per-parcel sensors appear and
@@ -175,7 +175,7 @@ async def _async_setup_account(hass: HomeAssistant, entry: GlsConfigEntry) -> bo
     entry.runtime_data = GlsData(
         client=session, coordinator=coordinator, options=dict(entry.options)
     )
-    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    await hass.config_entries.async_forward_entry_setups(entry, entry_platforms(entry))
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     async_setup_services(hass, hub=False)
     return True
@@ -201,7 +201,9 @@ async def _async_options_updated(hass: HomeAssistant, entry: GlsConfigEntry) -> 
 
 async def async_unload_entry(hass: HomeAssistant, entry: GlsConfigEntry) -> bool:
     """Unload a GLS config entry."""
-    if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+    if not await hass.config_entries.async_unload_platforms(
+        entry, entry_platforms(entry)
+    ):
         return False
     # Drop a service when the last entry that needs it goes, so unloading one
     # entry never breaks the others.

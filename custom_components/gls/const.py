@@ -142,6 +142,22 @@ PENDING_CAPABILITIES_BY_VARIANT = {
 }
 
 
+# Countries whose hubs can show the driver: only these carry a position
+# (NL ``deliveryStatus.driverPosition``, DE the real-time tracking service).
+# The live-tracking option is offered, and the tracker platform loaded, only
+# for a hub in one of them or a German account.
+LIVE_TRACKING_COUNTRIES = frozenset({"NL", "DE"})
+
+
+class GlsLiveRefusedError(Exception):
+    """The live lookup refused the token (HTTP 401/403).
+
+    Never a reason to refresh the token or fail the poll: the coordinator
+    treats it as "no live data" and does not ask again for that parcel while
+    it stays out for delivery.
+    """
+
+
 class GlsApiError(Exception):
     """Raised when a GLS parcel-backend call returns an unexpected status.
 
@@ -808,3 +824,20 @@ DEFAULT_LIVE_TRACKING = False
 # two minutes by up to seven).
 LIVE_INTERVAL_MINUTES = 2
 LIVE_STAGGER_SECONDS = 60
+
+
+def supports_live_tracking(entry: ConfigEntry) -> bool:
+    """Whether ``entry`` can show a driver: a hub or account in NL or DE.
+
+    Account entries store their country in the options too, so one check
+    covers both sources (only the German account has a live lookup).
+    """
+    country = entry.options.get(CONF_COUNTRY, DEFAULT_COUNTRY)
+    return str(country).upper() in LIVE_TRACKING_COUNTRIES
+
+
+def entry_platforms(entry: ConfigEntry) -> list[Platform]:
+    """The platforms to load: the driver tracker only where it can work."""
+    if supports_live_tracking(entry):
+        return list(PLATFORMS)
+    return [p for p in PLATFORMS if p is not Platform.DEVICE_TRACKER]

@@ -33,6 +33,7 @@ from ....const import (
     HISTORY_MAX_EVENTS,
     TRACKING_URL,
     GlsApiError,
+    GlsLiveRefusedError,
     ParcelStatus,
 )
 from ....delivery_window import is_pickup
@@ -157,17 +158,22 @@ async def async_get_rtt_de(
 
     ``204`` is "no live data". Every failure is ``None`` too, with one debug
     line naming only the kind of failure: the answer is near the
-    recipient's address, so nothing of it is ever logged.
+    recipient's address, so nothing of it is ever logged. A 401/403 raises
+    ``GlsLiveRefusedError`` and is never answered with a token refresh: the
+    service may simply not accept this token, and refreshing would cost two
+    extra requests per parcel on every live poll.
     """
     url = GLS_DE_RTT_URL.format(parcel_number=parcel_number)
     try:
         async with asyncio.timeout(_RTT_TIMEOUT_SECONDS):
-            body, status = await _async_request(
+            token = await de_session.async_get_token()
+            body, status = await _async_do_request(
                 session,
-                de_session,
                 "GET",
                 url,
-                extra_headers={
+                token,
+                None,
+                {
                     "Accept": "application/json",
                     "x-session-id": GLS_DE_RTT_SESSION_ID,
                 },
@@ -175,6 +181,9 @@ async def async_get_rtt_de(
     except (aiohttp.ClientError, TimeoutError, GlsDeSessionError) as err:
         _LOGGER.debug("GLS Germany live tracking unavailable: %s", type(err).__name__)
         return None
+    if status in (401, 403):
+        _LOGGER.debug("GLS Germany live tracking refused the token (HTTP %s)", status)
+        raise GlsLiveRefusedError
     if status == 200 and isinstance(body, dict):
         return body
     if status != 204:
