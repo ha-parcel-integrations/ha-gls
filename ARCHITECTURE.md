@@ -701,10 +701,14 @@ answer win: a position is shown whatever the `type` (as in the GLS app,
 position or no answer falls back to `driver_position`. The arrival window,
 too, is read from any answer but a finished round. Like the app, the manual
 hub never asks for a parcel whose details say `isInternational`. A lookup never fails the poll: every failure is `None`
-with one debug line naming only the kind of failure. A 401/403 is no reason
-to refresh the token: `GlsLiveRefusedError` makes it "no live data", and the
+with one debug line naming only the kind of failure. A refusal is
+`GlsLiveRefusedError`, "no live data": a 403 holds for the round (the
 coordinator does not ask again for that parcel while it stays out for
-delivery (`_live_refused`). The arrival bounds become the parcel's own
+delivery, `_live_refused`); a 401 is answered as the GLS app does, with one
+token refresh and one retry, and if that is refused too, the session
+remembers the token (`rtt_refused_token`) and offers none to the service
+until the token has changed. So a stray 401 never hides the driver for the
+day, and a token the service never accepts costs no request at all. The arrival bounds become the parcel's own
 `planned_from`/`planned_to` while it is out for delivery
 (`live_answer_window`, through the shared `planned_window` in Berlin time; a
 naive time is Berlin time), so the next-delivery sensor, the calendar and the

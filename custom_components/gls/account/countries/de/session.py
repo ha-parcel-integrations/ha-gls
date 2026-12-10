@@ -201,6 +201,9 @@ class GlsDeAccountSession:
         self._token_updated = token_updated
         self._access_token: str | None = None
         self._expires_at = 0.0
+        # The token the live lookup refused even after a refresh: not offered
+        # to it again until the token has changed.
+        self._rtt_refused_token: str | None = None
         self._lock = asyncio.Lock()
 
     def _state(self) -> dict[str, str]:
@@ -572,20 +575,32 @@ class GlsDeAccountSession:
         service may not accept it at all, and a refresh per parcel and poll
         would cost the account's sign-in for nothing.
         """
+        url = GLS_DE_RTT_URL.format(parcel_number=quote(parcel_number, safe=""))
+        headers = {"x-session-id": GLS_DE_RTT_SESSION_ID}
         try:
             token = await self.async_get_token()
-            body = await self._raw_api(
-                GLS_DE_RTT_URL.format(parcel_number=quote(parcel_number, safe="")),
-                token,
-                {"x-session-id": GLS_DE_RTT_SESSION_ID},
-            )
+            if token == self._rtt_refused_token:
+                raise GlsLiveRefusedError(for_round=False)
+            try:
+                body = await self._raw_api(url, token, headers)
+            except GlsDeAccountApiError as err:
+                if err.status_code != 401:
+                    raise
+                # As the GLS app does: one token refresh, one retry.
+                token = await self.async_get_token(rejected_token=token)
+                try:
+                    body = await self._raw_api(url, token, headers)
+                except GlsDeAccountApiError as again:
+                    if again.status_code == 401:
+                        self._rtt_refused_token = token
+                    raise
         except GlsDeAccountApiError as err:
             if err.status_code in (401, 403):
                 _LOGGER.debug(
                     "GLS Germany live tracking refused the token (HTTP %s)",
                     err.status_code,
                 )
-                raise GlsLiveRefusedError from None
+                raise GlsLiveRefusedError(for_round=err.status_code == 403) from None
             if err.status_code != 204:
                 _LOGGER.debug(
                     "GLS Germany live tracking unavailable (HTTP %s)", err.status_code

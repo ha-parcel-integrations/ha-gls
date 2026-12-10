@@ -308,7 +308,10 @@ class GlsBaseCoordinator(DataUpdateCoordinator[list[dict]]):
                 if not isinstance(result, Exception):
                     raise result
                 if isinstance(result, GlsLiveRefusedError):
-                    self._live_refused.add(code)
+                    # A 403 holds for the round; a 401 the transport answers
+                    # itself (one refresh, then not until the token changes).
+                    if result.for_round:
+                        self._live_refused.add(code)
                     continue
                 _LOGGER.debug(
                     "GLS live tracking lookup failed: %s", type(result).__name__

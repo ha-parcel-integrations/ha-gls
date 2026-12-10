@@ -731,7 +731,7 @@ async def test_a_refused_lookup_is_not_asked_again_this_round(hass):
     )
     client = coordinator._client
     client.async_get_live.reset_mock()
-    client.async_get_live.side_effect = GlsLiveRefusedError
+    client.async_get_live.side_effect = GlsLiveRefusedError(for_round=True)
     parcels = await coordinator._async_update_data()
     # Refused: no data from the lookup, the payload's own block still counts.
     assert coordinator.live[parcels[0]["barcode"]]["latitude"] == 52.1
@@ -746,6 +746,20 @@ async def test_a_refused_lookup_is_not_asked_again_this_round(hass):
     assert not coordinator._live_refused
     await coordinator._async_update_data()
     assert client.async_get_live.await_count == 2
+
+
+async def test_a_token_refusal_is_left_to_the_transport(hass):
+    coordinator, _ = await _live_coordinator(
+        hass, _driving({"latitude": 52.1, "longitude": 5.1}), live_tracking=True
+    )
+    client = coordinator._client
+    client.async_get_live.reset_mock()
+    client.async_get_live.side_effect = GlsLiveRefusedError(for_round=False)
+    await coordinator._async_update_data()
+    await coordinator._async_update_data()
+    # Not blocked for the round: the transport decides (new token, new try).
+    assert client.async_get_live.await_count == 2
+    assert not coordinator._live_refused
 
 
 async def test_no_live_tracking_where_no_driver_is_ever_sent(hass):

@@ -406,11 +406,12 @@ option on every DE parcel `out_for_delivery` gets one lookup per poll
 `live_answer_position` lets the answer win (a position counts whatever the
 `type`, `UNKNOWN` included, as in the GLS app), and a finished round
 (`DELIVERED`/`NOT_DELIVERED`/`BLOCKED`) hides the driver even if the details
-still carry one. An `isInternational` parcel is never asked, as in the app. The lookup is an extra: every failure is `None`, never a
-failed poll, and **never ask it without the option** or for a parcel that is
-not out for delivery. A 401/403 never refreshes the token
-(`GlsLiveRefusedError`): that parcel is not asked again while it stays out for
-delivery. Nothing of the answer is logged; the arrival bounds become the
+still carry one. An `isInternational` parcel is never asked, as in the app.
+The lookup is an extra: every failure is `None`, never a failed poll, and **never ask it without the option** or for a parcel that is
+not out for delivery. A refusal is `GlsLiveRefusedError`: a 403 is not asked
+again for that parcel while it stays out for delivery; a 401 gets one token
+refresh and one retry, as in the GLS app, and a token refused after that is
+not offered again until it has changed (`rtt_refused_token`). Nothing of the answer is logged; the arrival bounds become the
 parcel's `planned_from`/`planned_to` (`live_answer_window`), never tracker
 attributes.
 

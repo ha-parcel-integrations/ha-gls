@@ -150,12 +150,19 @@ LIVE_TRACKING_COUNTRIES = frozenset({"NL", "DE"})
 
 
 class GlsLiveRefusedError(Exception):
-    """The live lookup refused the token (HTTP 401/403).
+    """The live lookup refused the request (HTTP 401/403); never fails the poll.
 
-    Never a reason to refresh the token or fail the poll: the coordinator
-    treats it as "no live data" and does not ask again for that parcel while
-    it stays out for delivery.
+    ``for_round`` (a 403) means this parcel is not asked again while it stays
+    out for delivery. A 401 is answered like the GLS app does, with one token
+    refresh and one retry; if that is refused too, the transport remembers the
+    token and does not ask again until the token has changed (``for_round``
+    False), so a stray 401 does not hide the driver for the rest of the day.
     """
+
+    def __init__(self, *, for_round: bool) -> None:
+        """Remember whether the refusal holds for the rest of the round."""
+        super().__init__("GLS live tracking refused the request")
+        self.for_round = for_round
 
 
 class GlsApiError(Exception):

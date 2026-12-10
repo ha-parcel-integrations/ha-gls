@@ -165,26 +165,29 @@ async def async_get_rtt_de(
     extra requests per parcel on every live poll.
     """
     url = GLS_DE_RTT_URL.format(parcel_number=quote(parcel_number, safe=""))
+    headers = {"Accept": "application/json", "x-session-id": GLS_DE_RTT_SESSION_ID}
     try:
         async with asyncio.timeout(_RTT_TIMEOUT_SECONDS):
             token = await de_session.async_get_token()
+            if token == de_session.rtt_refused_token:
+                raise GlsLiveRefusedError(for_round=False)
             body, status = await _async_do_request(
-                session,
-                "GET",
-                url,
-                token,
-                None,
-                {
-                    "Accept": "application/json",
-                    "x-session-id": GLS_DE_RTT_SESSION_ID,
-                },
+                session, "GET", url, token, None, headers
             )
+            if status == 401:
+                # As the GLS app does: one token refresh, one retry.
+                token = await de_session.async_handle_unauthorized()
+                body, status = await _async_do_request(
+                    session, "GET", url, token, None, headers
+                )
+                if status == 401:
+                    de_session.rtt_refused_token = token
     except (aiohttp.ClientError, TimeoutError, GlsDeSessionError) as err:
         _LOGGER.debug("GLS Germany live tracking unavailable: %s", type(err).__name__)
         return None
     if status in (401, 403):
         _LOGGER.debug("GLS Germany live tracking refused the token (HTTP %s)", status)
-        raise GlsLiveRefusedError
+        raise GlsLiveRefusedError(for_round=status == 403)
     if status == 200 and isinstance(body, dict):
         return body
     if status != 204:

@@ -180,6 +180,9 @@ class GlsDeSession:
         self.app_instance_id = app_instance_id
         self._token: str | None = None
         self._expires_at: datetime | None = None
+        # The token the live lookup refused even after a refresh: not offered
+        # to it again until the token has changed.
+        self.rtt_refused_token: str | None = None
         # Set once a recovery re-register happens, cleared by
         # `pop_reregistered()` — the coordinator's signal to re-POST every
         # tracked parcel because the carrier-side list was reset.

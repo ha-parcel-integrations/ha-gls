@@ -706,6 +706,7 @@ def _de_session(token: str = "tok") -> MagicMock:  # noqa: S107 - fake test valu
     de_session = MagicMock()
     de_session.async_get_token = AsyncMock(return_value=token)
     de_session.async_handle_unauthorized = AsyncMock(return_value="tok-refreshed")
+    de_session.rtt_refused_token = None
     return de_session
 
 
@@ -1029,17 +1030,42 @@ async def test_rtt_204_is_no_live_data():
     assert await de_module.async_get_rtt_de(session, _de_session(), "P") is None
 
 
-@pytest.mark.parametrize("status", [401, 403])
-async def test_rtt_refusal_raises_without_a_token_refresh(status, caplog):
-    session = _session_with(_ctx(status, {"secret": "value"}), _ctx(200, _RTT_ANSWER))
+async def test_rtt_403_holds_for_the_round_without_a_refresh(caplog):
+    session = _session_with(_ctx(403, {"secret": "value"}), _ctx(200, _RTT_ANSWER))
     de_session = _de_session()
     caplog.set_level("DEBUG")
-    with pytest.raises(GlsLiveRefusedError):
+    with pytest.raises(GlsLiveRefusedError) as err:
         await de_module.async_get_rtt_de(session, de_session, "P")
-    # One request, no validate, no retry.
+    assert err.value.for_round
     assert session.request.call_count == 1
     de_session.async_handle_unauthorized.assert_not_awaited()
     assert "value" not in caplog.text
+
+
+async def test_rtt_401_refreshes_once_like_the_app():
+    session = _session_with(_ctx(401), _ctx(200, _RTT_ANSWER))
+    de_session = _de_session()
+    assert await de_module.async_get_rtt_de(session, de_session, "P") == _RTT_ANSWER
+    de_session.async_handle_unauthorized.assert_awaited_once()
+    assert (
+        session.request.call_args_list[1].kwargs["headers"]["Authorization"]
+        == "Bearer tok-refreshed"
+    )
+
+
+async def test_rtt_401_after_the_refresh_waits_for_a_new_token():
+    session = _session_with(_ctx(401), _ctx(401))
+    de_session = _de_session()
+    with pytest.raises(GlsLiveRefusedError) as err:
+        await de_module.async_get_rtt_de(session, de_session, "P")
+    assert not err.value.for_round
+    assert de_session.rtt_refused_token == "tok-refreshed"
+    # Same token: not asked again, no request, no refresh.
+    de_session.async_get_token = AsyncMock(return_value="tok-refreshed")
+    with pytest.raises(GlsLiveRefusedError):
+        await de_module.async_get_rtt_de(session, de_session, "P")
+    assert session.request.call_count == 2
+    de_session.async_handle_unauthorized.assert_awaited_once()
 
 
 async def test_rtt_other_rejection_is_none(caplog):
