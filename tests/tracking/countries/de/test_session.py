@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import UTC, datetime, timedelta
 import json
 from unittest.mock import AsyncMock, MagicMock
@@ -161,6 +162,20 @@ async def test_handle_unauthorized_does_not_loop_by_itself():
     de = GlsDeSession(session)
     await de.async_register()
     await de.async_handle_unauthorized()
+    assert session.post.call_count == 2
+
+
+async def test_handle_unauthorized_shares_one_refresh_per_rejected_token():
+    session = _session_with(
+        _ctx(201, _token_body("tok1", hours=60)),
+        _ctx(200, _token_body("tok2", hours=60)),
+    )
+    de = GlsDeSession(session)
+    await de.async_register()
+    tokens = await asyncio.gather(
+        *(de.async_handle_unauthorized("tok1") for _ in range(3))
+    )
+    assert tokens == ["tok2", "tok2", "tok2"]
     assert session.post.call_count == 2
 
 

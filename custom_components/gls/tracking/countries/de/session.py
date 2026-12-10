@@ -35,6 +35,7 @@ Never send the token this module hands out to any host other than
 
 from __future__ import annotations
 
+import asyncio
 from datetime import UTC, datetime, timedelta
 import json
 import logging
@@ -183,6 +184,7 @@ class GlsDeSession:
         # The token the live lookup refused even after a refresh: not offered
         # to it again until the token has changed.
         self.rtt_refused_token: str | None = None
+        self._unauthorized_lock = asyncio.Lock()
         # Set once a recovery re-register happens, cleared by
         # `pop_reregistered()` — the coordinator's signal to re-POST every
         # tracked parcel because the carrier-side list was reset.
@@ -231,19 +233,23 @@ class GlsDeSession:
         assert self._token is not None
         return self._token
 
-    async def async_handle_unauthorized(self) -> str:
+    async def async_handle_unauthorized(self, rejected_token: str | None = None) -> str:
         """Force one refresh after a 401 from the parcel backend.
 
         Callers must retry the failing request exactly once with the
-        returned token and then give up — never loop.
+        returned token and then give up — never loop. With ``rejected_token``,
+        requests refused at the same time share one refresh: once the token
+        has already moved on, the current one is returned as is.
         """
         if self.app_instance_id is None:
             raise GlsDeSessionError(
                 "no appInstanceId to validate — call async_register first"
             )
-        await self._async_refresh_or_recover()
-        assert self._token is not None
-        return self._token
+        async with self._unauthorized_lock:
+            if rejected_token is None or self._token in (None, rejected_token):
+                await self._async_refresh_or_recover()
+            assert self._token is not None
+            return self._token
 
     async def _async_refresh_or_recover(self) -> None:
         """``validate``, or re-``register`` if the instance is gone."""

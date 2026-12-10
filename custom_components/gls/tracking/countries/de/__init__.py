@@ -159,10 +159,10 @@ async def async_get_rtt_de(
 
     ``204`` is "no live data". Every failure is ``None`` too, with one debug
     line naming only the kind of failure: the answer is near the
-    recipient's address, so nothing of it is ever logged. A 401/403 raises
-    ``GlsLiveRefusedError`` and is never answered with a token refresh: the
-    service may simply not accept this token, and refreshing would cost two
-    extra requests per parcel on every live poll.
+    recipient's address, so nothing of it is ever logged. A 401 gets one token
+    refresh and one retry, as in the GLS app; refused again, that token is
+    not offered to the service until it has changed. A 401/403 raises
+    ``GlsLiveRefusedError``.
     """
     url = GLS_DE_RTT_URL.format(parcel_number=quote(parcel_number, safe=""))
     headers = {"Accept": "application/json", "x-session-id": GLS_DE_RTT_SESSION_ID}
@@ -176,7 +176,7 @@ async def async_get_rtt_de(
             )
             if status == 401:
                 # As the GLS app does: one token refresh, one retry.
-                token = await de_session.async_handle_unauthorized()
+                token = await de_session.async_handle_unauthorized(token)
                 body, status = await _async_do_request(
                     session, "GET", url, token, None, headers
                 )

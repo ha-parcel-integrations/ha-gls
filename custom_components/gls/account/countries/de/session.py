@@ -570,10 +570,10 @@ class GlsDeAccountSession:
         The inbox rows carry no live block, so a parcel out for delivery is
         looked up here, with the account's own token. ``204`` and every
         failure are ``None``: the lookup is an extra and never fails the poll,
-        and nothing of the answer is logged (it is near the address). A 401/403
-        raises ``GlsLiveRefusedError`` without refreshing the token: the
-        service may not accept it at all, and a refresh per parcel and poll
-        would cost the account's sign-in for nothing.
+        and nothing of the answer is logged (it is near the address). A 401 gets
+        one token refresh and one retry, as in the GLS app; refused again,
+        that token is not offered to the service until it has changed. A
+        401/403 raises ``GlsLiveRefusedError``.
         """
         url = GLS_DE_RTT_URL.format(parcel_number=quote(parcel_number, safe=""))
         headers = {"x-session-id": GLS_DE_RTT_SESSION_ID}
