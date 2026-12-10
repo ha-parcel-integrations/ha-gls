@@ -434,6 +434,28 @@ def test_normalize_sender_receiver_best_effort():
     assert parcel["receiver"] == "Empfänger"
 
 
+def test_normalize_sender_falls_back_to_the_parcel_name():
+    raw = delivered_sample_de()
+    raw["senderInformation"] = None
+    raw["realTimeTrackingInformation"] = {"senderName": None}
+    raw["name"] = " Zara "
+    assert normalize_parcel_de(raw)["sender"] == "Zara"
+
+
+def test_normalize_sender_prefers_sender_information_over_the_parcel_name():
+    raw = delivered_sample_de()
+    raw["senderInformation"] = {"name": "Sender GmbH"}
+    raw["name"] = "My label"
+    assert normalize_parcel_de(raw)["sender"] == "Sender GmbH"
+
+
+def test_normalize_sender_ignores_a_blank_parcel_name():
+    raw = delivered_sample_de()
+    raw["senderInformation"] = None
+    raw["name"] = "   "
+    assert normalize_parcel_de(raw)["sender"] is None
+
+
 def test_normalize_receiver_prefers_recipient_name_over_consignee_information():
     raw = delivered_sample_de()
     raw["recipientName"] = "J. Doe"

@@ -386,7 +386,8 @@ def test_schema_drift_warns_once_and_still_publishes_the_parcel(field, value, ca
     ],
 )
 def test_a_non_string_name_publishes_none_and_warns_once(field, value, target, caplog):
-    row = inbox_row(**{field: value})
+    # No parcel label either, or it would stand in as the sender.
+    row = inbox_row(**{field: value, "name": None})
     with caplog.at_level(logging.WARNING):
         parcel = normalize_parcel_de_account(row)
         normalize_parcel_de_account(row)

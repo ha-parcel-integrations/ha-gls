@@ -616,15 +616,22 @@ def _parse_de_timestamp(value: str | None) -> str | None:
 
 
 def _sender_name(raw: dict) -> str | None:
-    """Best-effort sender name — ``senderInformation``'s sub-shape is unverified."""
+    """Best-effort sender name — ``senderInformation``'s sub-shape is unverified.
+
+    The parcel's top-level ``name`` comes last: GLS fills it with the shipper
+    (ha-gls#38), but the user can rename the parcel in the GLS app.
+    """
     info = raw.get("senderInformation")
     if isinstance(info, dict):
         name = info.get("name")
         if name:
             return name
     real_time = raw.get("realTimeTrackingInformation")
-    if isinstance(real_time, dict):
-        return real_time.get("senderName")
+    if isinstance(real_time, dict) and real_time.get("senderName"):
+        return real_time["senderName"]
+    label = raw.get("name")
+    if isinstance(label, str) and label.strip():
+        return label.strip()
     return None
 
 
