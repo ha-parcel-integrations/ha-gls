@@ -831,6 +831,66 @@ async def test_transport_e206_returns_none_without_e800_warning(caplog):
     assert not any("does not recognise parcel" in m for m in caplog.messages)
 
 
+@pytest.mark.parametrize(
+    ("status_info", "expected_status"),
+    [("INPICKUP", "in_transit"), ("PREADVICE", "registered")],
+)
+async def test_transport_detail_404_without_error_code_falls_back_to_overview(
+    status_info, expected_status
+):
+    """CZ can return only exceptionText while the overview still tracks it."""
+    overview = {
+        "tuNo": AWB,
+        "postalCode": "",
+        "owners": [],
+        "progressBar": {
+            "statusInfo": status_info,
+        },
+    }
+    session = _session_with(
+        _get_ctx(404, '{"exceptionText":"Unfortunately there are no results."}'),
+        _get_ctx(200, _json.dumps({"tuStatus": [overview]})),
+    )
+
+    body = await async_get_parcel_group(session, HOST, GROUP_LOCALE, AWB, POSTAL_CODE)
+
+    assert body == overview
+    urls = [call.args[0] for call in session.get.call_args_list]
+    assert len(urls) == 2
+    assert "rstt028" in urls[0]
+    assert "rstt029" in urls[1]
+    assert "postalCode" not in urls[1]
+    parcel = normalize_parcel_group(
+        body, country="CZ", parcel_no=AWB, include_history=True
+    )
+    assert parcel["barcode"] == AWB
+    assert parcel["status"] == expected_status
+    assert parcel["weight"] is None
+    assert parcel["history"] == []
+
+
+async def test_transport_detail_404_absent_on_overview_returns_none():
+    session = _session_with(
+        _get_ctx(404, '{"exceptionText":"Unfortunately there are no results."}'),
+        _get_ctx(404, '{"lastError":"E000"}'),
+    )
+    assert (
+        await async_get_parcel_group(session, HOST, GROUP_LOCALE, AWB, POSTAL_CODE)
+        is None
+    )
+
+
+async def test_transport_detail_404_overview_outage_still_raises():
+    session = _session_with(
+        _get_ctx(404, '{"exceptionText":"Unfortunately there are no results."}'),
+        _get_ctx(503, "{}"),
+        _get_ctx(503, "{}"),
+    )
+    with pytest.raises(GlsApiError):
+        await async_get_parcel_group(session, HOST, GROUP_LOCALE, AWB, POSTAL_CODE)
+    assert session.get.call_count == 3
+
+
 async def test_transport_e609_falls_back_to_rstt029(caplog):
     fallback_body = {
         "tuStatus": [
