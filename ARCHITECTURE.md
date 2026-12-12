@@ -158,9 +158,12 @@ The account only finds parcels for a `VERIFIED` address, so the registry row
 carries `verified_address`: setup reads it once after sign-in and, with none,
 shows a follow-up step before creating the entry (never a block), and each poll
 raises or clears a Repairs issue (`no_verified_address_<entry_id>`). A failed
-address request is "unknown" and changes nothing; an unrecognised item status
-counts as not verified and logs one WARNING, and a list that does not parse is
-unknown and changes nothing. The row shape was
+address request is "unknown" and changes nothing; an item status other than
+`UNVERIFIED`/`VERIFIED` (the app's whole enum) counts as not verified and logs
+one WARNING, and a list that does not parse is unknown and changes nothing. The
+row's `diagnostics` hook puts the statuses of the last list read, never the
+addresses, under `account` in the diagnostics: the list is otherwise
+invisible, and an empty one logs nothing. The row shape was
 reconstructed from an earlier account capture, so a shape that drifts logs one
 WARNING and the parcel still publishes.
 

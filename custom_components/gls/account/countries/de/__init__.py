@@ -197,6 +197,13 @@ async def verified_address_de(session: AccountSession) -> bool | None:
     return await session.async_has_verified_address()
 
 
+def diagnostics_de(session: AccountSession) -> dict[str, Any]:
+    """The email-address statuses last read; the addresses never leave the session."""
+    if not isinstance(session, GlsDeAccountSession):
+        return {}
+    return {"email_address_statuses": session.address_statuses}
+
+
 async def live_de(session: AccountSession, row: dict) -> dict | None:
     """The real-time tracking answer for one inbox row out for delivery."""
     number = row.get("parcelNumber")

@@ -19,6 +19,7 @@ from homeassistant.helpers.selector import TextSelectorType
 
 from ...const import CONF_ACCOUNT_REFRESH_TOKEN, CONF_ACCOUNT_UID, CONF_COUNTRY
 from .de import (
+    diagnostics_de,
     live_de,
     normalize_email_de,
     normalize_parcel_de_account,
@@ -91,6 +92,9 @@ class AccountCountry:
     # block). Called with the session and the parcel's unpublished feed row;
     # ``None`` means no live data. Only the opt-in device tracker reads it.
     live: Callable[[AccountSession, dict], Awaitable[dict | None]] | None = None
+    # Set where the session holds state a report needs that the parcels do not
+    # show (Germany: the email-address statuses). Never personal data.
+    diagnostics: Callable[[AccountSession], dict[str, Any]] | None = None
 
     def create_session(
         self,
@@ -158,6 +162,7 @@ ACCOUNT_SOURCES: dict[str, AccountCountry] = {
         normalize=normalize_parcel_de_account,
         verified_address=verified_address_de,
         live=live_de,
+        diagnostics=diagnostics_de,
     ),
 }
 

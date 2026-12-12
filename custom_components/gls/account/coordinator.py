@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
@@ -29,6 +31,12 @@ class GlsAccountCoordinator(GlsBaseCoordinator):
         super().__init__(hass, entry)
         self._account_session = session
         self._country = account_country(entry)
+
+    def account_diagnostics(self) -> dict[str, Any]:
+        """The account country's own diagnostics, where it has any."""
+        if self._country.diagnostics is None:
+            return {}
+        return self._country.diagnostics(self._account_session)
 
     async def _async_poll(self) -> list[dict]:
         """Validate the full feed before changing entities or firing events."""

@@ -8,6 +8,7 @@ from homeassistant.components.diagnostics import REDACTED, async_redact_data
 from homeassistant.core import HomeAssistant
 
 from . import GlsConfigEntry
+from .account.coordinator import GlsAccountCoordinator
 
 TO_REDACT = {
     # Account credentials and every Danish identity/contact spelling.
@@ -217,7 +218,7 @@ async def async_get_config_entry_diagnostics(
     """Return diagnostics for a GLS config entry."""
     coordinator = entry.runtime_data.coordinator
 
-    return {
+    result: dict[str, Any] = {
         "entry_data": async_redact_data(dict(entry.data), TO_REDACT),
         "entry_options": async_redact_data(dict(entry.options), TO_REDACT),
         "polling": {
@@ -240,3 +241,6 @@ async def async_get_config_entry_diagnostics(
             _redact_group_sensitive(coordinator.delivered or []), TO_REDACT
         ),
     }
+    if isinstance(coordinator, GlsAccountCoordinator):
+        result["account"] = coordinator.account_diagnostics()
+    return result

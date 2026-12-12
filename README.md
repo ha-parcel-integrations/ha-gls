@@ -143,7 +143,9 @@ delivery** and the **Deliveries** calendar stay empty for these parcels.
 *Automatic parcel tracking* in the GLS app. Adding and verifying an address is
 done in the app; this integration only reads. If the account has no verified
 address, setup tells you and finishes anyway, and Home Assistant shows a repair
-notice that clears itself once an address is verified. The German account
+notice that clears itself once an address is verified. If that notice stays
+although the app shows your address, the integration's diagnostics show the
+status GLS sends for each address (never the address itself). The German account
 source is new and has not yet been seen with a parcel GLS found on its own: an
 unrecognised status or response shape is logged once as a warning, so please
 [open an issue](https://github.com/ha-parcel-integrations/ha-gls/issues) with

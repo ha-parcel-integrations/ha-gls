@@ -137,8 +137,10 @@ completeness is gated on `totalElements` *before* archived rows are skipped.
 `verified_address` is read after sign-in (a missing one shows the
 `no_verified_address` step, never blocks) and on every poll (a Repairs issue,
 cleared when one appears). `None` means unknown and changes nothing, and an
-unparseable list is unknown (one WARNING); an unseen item status counts as not
-verified with one WARNING. The Repairs notice names the account by its stored
+unparseable list is unknown (one WARNING); a status other than `UNVERIFIED`/
+`VERIFIED` (the app's whole enum — `NORMAL`/`ISLAND` are postcode types) counts
+as not verified with one WARNING. Diagnostics show the last list's statuses,
+never its addresses (the row's `diagnostics` hook). The Repairs notice names the account by its stored
 sign-in email (local UI only); its issue id stays email-free. The row shape, the
 email-address item shape and every estimate value but one are unconfirmed on a
 populated account: drifted fields log once and never fail the poll. `raw` is the row as received minus

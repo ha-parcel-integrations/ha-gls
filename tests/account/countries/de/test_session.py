@@ -586,7 +586,7 @@ def _addresses(*statuses):
         ([], False),
         (_addresses("VERIFIED"), True),
         (_addresses("UNVERIFIED", "VERIFIED"), True),
-        (_addresses("UNVERIFIED", "INVALID", "BLACKLISTED"), False),
+        (_addresses("UNVERIFIED", "UNVERIFIED"), False),
     ],
 )
 async def test_a_verified_address_is_what_makes_the_account_useful(body, expected):
@@ -594,9 +594,18 @@ async def test_a_verified_address_is_what_makes_the_account_useful(body, expecte
     assert await session.async_has_verified_address() is expected
 
 
+async def test_the_session_keeps_the_statuses_it_read_but_not_the_addresses():
+    body = [*_addresses("UNVERIFIED", "VERIFIED"), {"emailAddress": "b@example.test"}]
+    _, session = _api_session([_api_ctx(body=body)])
+    assert session.address_statuses is None
+    await session.async_has_verified_address()
+    assert session.address_statuses == ["UNVERIFIED", "VERIFIED", None]
+
+
 async def test_an_unparseable_address_list_is_unknown_not_missing():
     _, session = _api_session([_api_ctx(body={"x": 1})])
     assert await session.async_has_verified_address() is None
+    assert session.address_statuses is None
 
 
 async def test_the_address_route_is_the_read_only_list():
@@ -615,7 +624,9 @@ async def test_a_failed_address_request_is_unknown_not_missing(ctx):
     posts = [_api_ctx(body=_token_body()), _api_ctx(body=_token_body())]
     client = _client(posts=posts, gets=[ctx, ctx])
     session = GlsDeAccountSession(client, uid=UID, refresh_token="r1")
+    session.address_statuses = ["VERIFIED"]
     assert await session.async_has_verified_address() is None
+    assert session.address_statuses is None
 
 
 def test_an_unknown_address_status_counts_as_not_verified_and_warns_once(caplog):
@@ -639,10 +650,15 @@ def test_an_unexpected_address_list_shape_warns_once_and_is_unknown(body, caplog
 
 def test_a_known_non_verified_status_does_not_warn(caplog):
     with caplog.at_level(logging.WARNING):
-        assert (
-            has_verified_address(_addresses("UNVERIFIED", "NORMAL", "ISLAND")) is False
-        )
+        assert has_verified_address(_addresses("UNVERIFIED")) is False
     assert not caplog.records
+
+
+@pytest.mark.parametrize("status", ["NORMAL", "ISLAND", "INVALID", "BLACKLISTED"])
+def test_a_postcode_type_is_not_an_address_status(status, caplog):
+    with caplog.at_level(logging.WARNING):
+        assert has_verified_address(_addresses(status)) is False
+    assert status in caplog.text
 
 
 def test_a_missing_status_is_reported_without_the_address(caplog):

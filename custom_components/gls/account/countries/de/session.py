@@ -99,10 +99,8 @@ _AUTH_ERROR_CODES = frozenset(
     }
 )
 
-# EmailStatusDto, as far as it has been read; anything else is not verified.
-_ADDRESS_STATUSES = frozenset(
-    {"UNVERIFIED", "VERIFIED", "INVALID", "BLACKLISTED", "NORMAL", "ISLAND"}
-)
+# EmailStatusDto: the app knows these two only; anything else is not verified.
+_ADDRESS_STATUSES = frozenset({"UNVERIFIED", "VERIFIED"})
 _unseen_address_statuses_logged: set[str] = set()
 _address_shape_logged = False
 
@@ -204,6 +202,9 @@ class GlsDeAccountSession:
         # The token the live lookup refused even after a refresh: not offered
         # to it again until the token has changed.
         self._rtt_refused_token: str | None = None
+        # The statuses of the last email-address list read, never the
+        # addresses: diagnostics show them, the list is otherwise invisible.
+        self.address_statuses: list[str | None] | None = None
         self._lock = asyncio.Lock()
 
     def _state(self) -> dict[str, str]:
@@ -617,5 +618,15 @@ class GlsDeAccountSession:
         try:
             body = await self._api_request(_ADDRESSES_URL)
         except GlsDeAccountApiError:
+            self.address_statuses = None
             return None
-        return has_verified_address(body)
+        verified = has_verified_address(body)
+        self.address_statuses = (
+            None
+            if verified is None
+            else [
+                status[:40] if isinstance(status := item.get("status"), str) else None
+                for item in body
+            ]
+        )
+        return verified

@@ -20,6 +20,7 @@ from custom_components.gls.account.coordinator import (
 )
 from custom_components.gls.account.countries import ACCOUNT_SOURCES
 from custom_components.gls.account.countries.de import (
+    diagnostics_de,
     live_de,
     normalize_email_de,
     normalize_parcel_de_account,
@@ -662,6 +663,41 @@ async def test_diagnostics_redact_the_email_names_identity_tokens_and_numbers(ha
     raw = result["incoming"][0]["raw"]
     # The status vocabulary stays readable: it is what a report needs.
     assert raw["estimate"]["deliveryStatus"] == "DELIVERY_TODAY"
+
+
+async def test_diagnostics_show_the_address_statuses_never_the_addresses(hass):
+    entry = MagicMock()
+    entry.data = {"source": "account", "uid": UID, "email": "parcel@example.test"}
+    entry.options = {"country": "DE"}
+    session = GlsDeAccountSession(MagicMock(), uid=UID)
+    session.address_statuses = ["UNVERIFIED"]
+    coordinator = MagicMock(spec=GlsAccountCoordinator)
+    coordinator.account_diagnostics = lambda: ACCOUNT_SOURCES["DE"].diagnostics(session)
+    coordinator.data = []
+    coordinator.delivered = []
+    coordinator.delivered_codes = set()
+    coordinator.current_tier_minutes = 45
+    coordinator.update_interval = None
+    entry.runtime_data.coordinator = coordinator
+
+    result = await async_get_config_entry_diagnostics(hass, entry)
+
+    assert result["account"] == {"email_address_statuses": ["UNVERIFIED"]}
+    assert "parcel@example.test" not in json.dumps(result)
+
+
+@pytest.mark.parametrize(
+    ("code", "expected"), [("DE", {"email_address_statuses": None}), ("DK", {})]
+)
+def test_the_coordinator_asks_its_country_for_diagnostics(code, expected):
+    coordinator = MagicMock(spec=GlsAccountCoordinator)
+    coordinator._country = ACCOUNT_SOURCES[code]
+    coordinator._account_session = GlsDeAccountSession(MagicMock(), uid=UID)
+    assert GlsAccountCoordinator.account_diagnostics(coordinator) == expected
+
+
+def test_the_address_diagnostics_ignore_a_session_of_another_kind():
+    assert diagnostics_de(MagicMock()) == {}
 
 
 def test_the_row_in_the_registry_matches_the_session_and_the_settings_key():
