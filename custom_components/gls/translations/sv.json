@@ -34,7 +34,7 @@
       },
       "de": {
         "title": "Logga in på GLS Tyskland",
-        "description": "Använd e-postadressen och lösenordet till ditt GLS-appkonto. I GLS-appen måste automatisk paketspårning vara påslagen med en verifierad e-postadress; bara paket som skickas till en verifierad adress hittas. Ditt lösenord sparas inte.",
+        "description": "Använd e-postadressen och lösenordet till ditt GLS-appkonto. I GLS-appen måste automatisk paketspårning vara påslagen med en verifierad e-postadress; bara paket som skickas till en verifierad adress hittas. Ditt lösenord sparas inte. Loggar du in i appen med Google, Apple eller Facebook? Det är ett separat GLS-konto, även med samma e-postadress, och det fungerar inte här: använd ett konto med e-postadress och lösenord.",
         "data": {
           "email": "E-post",
           "password": "Lösenord"
@@ -42,7 +42,7 @@
       },
       "no_verified_address": {
         "title": "Ingen verifierad e-postadress ännu",
-        "description": "Det här GLS-kontot har ingen verifierad e-postadress, så inga paket hittas ännu. Slå på automatisk paketspårning i GLS-appen och lägg till och verifiera e-postadressen som dina paket skickas till. Kontot konfigureras nu och börjar hitta paket så snart en adress är verifierad."
+        "description": "Det här GLS-kontot har ingen verifierad e-postadress, så inga paket hittas ännu. Slå på automatisk paketspårning i GLS-appen och lägg till och verifiera e-postadressen som dina paket skickas till. Kontot konfigureras nu och börjar hitta paket så snart en adress är verifierad. Loggar du in i GLS-appen med Google, Apple eller Facebook? Det är ett separat GLS-konto, även med samma e-postadress: verifiera adressen i kontot du loggar in på med e-postadress och lösenord."
       },
       "tracking": {
         "title": "Konfigurera GLS",
@@ -290,7 +290,7 @@
   "issues": {
     "no_verified_address": {
       "title": "GLS har ingen verifierad e-postadress",
-      "description": "Kontot \"{identifier}\" hittar bara inkommande paket för e-postadresser som är verifierade i GLS-appen. Slå på automatisk paketspårning i appen och verifiera e-postadressen som dina paket skickas till. Den här aviseringen försvinner av sig själv när en adress är verifierad."
+      "description": "Kontot \"{identifier}\" hittar bara inkommande paket för e-postadresser som är verifierade i GLS-appen. Slå på automatisk paketspårning i appen och verifiera e-postadressen som dina paket skickas till. Den här aviseringen försvinner av sig själv när en adress är verifierad. Loggar du in i GLS-appen med Google, Apple eller Facebook? Det är ett separat GLS-konto, även med samma e-postadress: verifiera adressen i kontot du loggar in på med e-postadress och lösenord."
     }
   }
 }

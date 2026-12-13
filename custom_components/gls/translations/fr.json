@@ -34,7 +34,7 @@
       },
       "de": {
         "title": "Se connecter à GLS Allemagne",
-        "description": "Utilisez l'adresse e-mail et le mot de passe de votre compte de l'application GLS. Le suivi automatique des colis doit être activé dans l'application GLS avec une adresse e-mail vérifiée ; seuls les colis envoyés à une adresse vérifiée sont trouvés. Votre mot de passe n'est pas enregistré.",
+        "description": "Utilisez l'adresse e-mail et le mot de passe de votre compte de l'application GLS. Le suivi automatique des colis doit être activé dans l'application GLS avec une adresse e-mail vérifiée ; seuls les colis envoyés à une adresse vérifiée sont trouvés. Votre mot de passe n'est pas enregistré. Vous vous connectez à l'app avec Google, Apple ou Facebook ? C'est un compte GLS distinct, même avec la même adresse e-mail, qui ne fonctionne pas ici : utilisez un compte avec une adresse e-mail et un mot de passe.",
         "data": {
           "email": "E-mail",
           "password": "Mot de passe"
@@ -42,7 +42,7 @@
       },
       "no_verified_address": {
         "title": "Pas encore d'adresse e-mail vérifiée",
-        "description": "Ce compte GLS n'a aucune adresse e-mail vérifiée, donc aucun colis ne sera trouvé pour l'instant. Dans l'application GLS, activez le suivi automatique des colis, puis ajoutez et vérifiez l'adresse e-mail à laquelle vos colis sont envoyés. Le compte est configuré maintenant et trouvera les colis dès qu'une adresse sera vérifiée."
+        "description": "Ce compte GLS n'a aucune adresse e-mail vérifiée, donc aucun colis ne sera trouvé pour l'instant. Dans l'application GLS, activez le suivi automatique des colis, puis ajoutez et vérifiez l'adresse e-mail à laquelle vos colis sont envoyés. Le compte est configuré maintenant et trouvera les colis dès qu'une adresse sera vérifiée. Vous vous connectez à l'app GLS avec Google, Apple ou Facebook ? C'est un compte GLS distinct, même avec la même adresse e-mail : vérifiez l'adresse dans le compte auquel vous vous connectez avec votre adresse e-mail et votre mot de passe."
       },
       "tracking": {
         "title": "Configurer GLS",
@@ -290,7 +290,7 @@
   "issues": {
     "no_verified_address": {
       "title": "GLS n'a aucune adresse e-mail vérifiée",
-      "description": "Le compte « {identifier} » ne trouve les colis entrants que pour les adresses e-mail vérifiées dans l'application GLS. Dans l'application, activez le suivi automatique des colis et vérifiez l'adresse e-mail à laquelle vos colis sont envoyés. Cet avis disparaît dès qu'une adresse est vérifiée."
+      "description": "Le compte « {identifier} » ne trouve les colis entrants que pour les adresses e-mail vérifiées dans l'application GLS. Dans l'application, activez le suivi automatique des colis et vérifiez l'adresse e-mail à laquelle vos colis sont envoyés. Cet avis disparaît dès qu'une adresse est vérifiée. Vous vous connectez à l'app GLS avec Google, Apple ou Facebook ? C'est un compte GLS distinct, même avec la même adresse e-mail : vérifiez l'adresse dans le compte auquel vous vous connectez avec votre adresse e-mail et votre mot de passe."
     }
   }
 }

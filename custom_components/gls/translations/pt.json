@@ -34,7 +34,7 @@
       },
       "de": {
         "title": "Iniciar sessão na GLS Alemanha",
-        "description": "Usa o email e a palavra-passe da tua conta da app GLS. Na app GLS tem de estar ativado o seguimento automático de encomendas com um email verificado; só são encontradas as encomendas enviadas para um endereço verificado. A tua palavra-passe não é guardada.",
+        "description": "Usa o email e a palavra-passe da tua conta da app GLS. Na app GLS tem de estar ativado o seguimento automático de encomendas com um email verificado; só são encontradas as encomendas enviadas para um endereço verificado. A tua palavra-passe não é guardada. Inicias sessão na app com Google, Apple ou Facebook? É uma conta GLS separada, mesmo com o mesmo endereço de email, e não funciona aqui: usa uma conta com endereço de email e palavra-passe.",
         "data": {
           "email": "Email",
           "password": "Palavra-passe"
@@ -42,7 +42,7 @@
       },
       "no_verified_address": {
         "title": "Ainda sem email verificado",
-        "description": "Esta conta GLS não tem nenhum email verificado, por isso ainda não serão encontradas encomendas. Na app GLS, ativa o seguimento automático de encomendas e adiciona e verifica o endereço de email para o qual as tuas encomendas são enviadas. A conta é configurada agora e começa a encontrar encomendas assim que um endereço for verificado."
+        "description": "Esta conta GLS não tem nenhum email verificado, por isso ainda não serão encontradas encomendas. Na app GLS, ativa o seguimento automático de encomendas e adiciona e verifica o endereço de email para o qual as tuas encomendas são enviadas. A conta é configurada agora e começa a encontrar encomendas assim que um endereço for verificado. Inicias sessão na app GLS com Google, Apple ou Facebook? É uma conta GLS separada, mesmo com o mesmo endereço de email: verifica o endereço na conta em que inicias sessão com o teu endereço de email e palavra-passe."
       },
       "tracking": {
         "title": "Configurar GLS",
@@ -290,7 +290,7 @@
   "issues": {
     "no_verified_address": {
       "title": "A GLS não tem email verificado",
-      "description": "A conta \"{identifier}\" só encontra encomendas a chegar para endereços de email verificados na app GLS. Na app, ativa o seguimento automático de encomendas e verifica o endereço de email para o qual as tuas encomendas são enviadas. Este aviso desaparece sozinho quando um endereço for verificado."
+      "description": "A conta \"{identifier}\" só encontra encomendas a chegar para endereços de email verificados na app GLS. Na app, ativa o seguimento automático de encomendas e verifica o endereço de email para o qual as tuas encomendas são enviadas. Este aviso desaparece sozinho quando um endereço for verificado. Inicias sessão na app GLS com Google, Apple ou Facebook? É uma conta GLS separada, mesmo com o mesmo endereço de email: verifica o endereço na conta em que inicias sessão com o teu endereço de email e palavra-passe."
     }
   }
 }

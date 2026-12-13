@@ -34,7 +34,7 @@
       },
       "de": {
         "title": "Log ind på GLS Tyskland",
-        "description": "Brug mailadressen og adgangskoden til din GLS-appkonto. I GLS-appen skal automatisk pakkesporing være slået til med en bekræftet mailadresse; kun pakker sendt til en bekræftet adresse bliver fundet. Adgangskoden gemmes ikke.",
+        "description": "Brug mailadressen og adgangskoden til din GLS-appkonto. I GLS-appen skal automatisk pakkesporing være slået til med en bekræftet mailadresse; kun pakker sendt til en bekræftet adresse bliver fundet. Adgangskoden gemmes ikke. Logger du ind i appen med Google, Apple eller Facebook? Det er en separat GLS-konto, også med den samme mailadresse, og den kan ikke bruges her: brug en konto med mailadresse og adgangskode.",
         "data": {
           "email": "Mailadresse",
           "password": "Adgangskode"
@@ -42,7 +42,7 @@
       },
       "no_verified_address": {
         "title": "Ingen bekræftet mailadresse endnu",
-        "description": "Denne GLS-konto har ingen bekræftet mailadresse, så der bliver ikke fundet pakker endnu. Slå automatisk pakkesporing til i GLS-appen, og tilføj og bekræft den mailadresse, dine pakker sendes til. Kontoen oprettes nu og begynder at finde pakker, så snart en adresse er bekræftet."
+        "description": "Denne GLS-konto har ingen bekræftet mailadresse, så der bliver ikke fundet pakker endnu. Slå automatisk pakkesporing til i GLS-appen, og tilføj og bekræft den mailadresse, dine pakker sendes til. Kontoen oprettes nu og begynder at finde pakker, så snart en adresse er bekræftet. Logger du ind i GLS-appen med Google, Apple eller Facebook? Det er en separat GLS-konto, også med den samme mailadresse: bekræft adressen i den konto, du logger ind på med mailadresse og adgangskode."
       },
       "tracking": {
         "title": "Opsæt GLS",
@@ -290,7 +290,7 @@
   "issues": {
     "no_verified_address": {
       "title": "GLS har ingen bekræftet mailadresse",
-      "description": "Kontoen \"{identifier}\" finder kun indgående pakker til mailadresser, der er bekræftet i GLS-appen. Slå automatisk pakkesporing til i appen, og bekræft den mailadresse, dine pakker sendes til. Denne meddelelse forsvinder, så snart en adresse er bekræftet."
+      "description": "Kontoen \"{identifier}\" finder kun indgående pakker til mailadresser, der er bekræftet i GLS-appen. Slå automatisk pakkesporing til i appen, og bekræft den mailadresse, dine pakker sendes til. Denne meddelelse forsvinder, så snart en adresse er bekræftet. Logger du ind i GLS-appen med Google, Apple eller Facebook? Det er en separat GLS-konto, også med den samme mailadresse: bekræft adressen i den konto, du logger ind på med mailadresse og adgangskode."
     }
   }
 }

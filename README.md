@@ -116,7 +116,8 @@ In the GLS setup menu, choose **Account** and pick your country:
 - **Poland** — sign in with the phone number (9 digits) and password from the
   **myGLS** app.
 - **Germany** — sign in with the email address and password of your account in
-  the GLS app.
+  the GLS app. A Google, Apple or Facebook sign-in in the app is a separate GLS
+  account, even with the same email address, and can't be used here.
 
 No postcode or tracking numbers are required for this mode.
 
@@ -144,7 +145,9 @@ delivery** and the **Deliveries** calendar stay empty for these parcels.
 done in the app; this integration only reads. If the account has no verified
 address, setup tells you and finishes anyway, and Home Assistant shows a repair
 notice that clears itself once an address is verified. If that notice stays
-although the app shows your address, the integration's diagnostics show the
+although the app shows your address, first check that you sign in to the app
+with the same email address and password, not with Google, Apple or Facebook.
+Otherwise the integration's diagnostics show the
 status GLS sends for each address (never the address itself). The German account
 source is new and has not yet been seen with a parcel GLS found on its own: an
 unrecognised status or response shape is logged once as a warning, so please

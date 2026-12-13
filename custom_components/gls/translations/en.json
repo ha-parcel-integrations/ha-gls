@@ -34,7 +34,7 @@
       },
       "de": {
         "title": "Sign in to GLS Germany",
-        "description": "Use the email address and password of your GLS app account. Automatic parcel tracking must be switched on in the GLS app with a verified email address; only parcels sent to a verified address are found. Your password is not stored.",
+        "description": "Use the email address and password of your GLS app account. Automatic parcel tracking must be switched on in the GLS app with a verified email address; only parcels sent to a verified address are found. Your password is not stored. Do you sign in to the app with Google, Apple or Facebook? That is a separate GLS account, even with the same email address, and can't be used here: use an account with an email address and password.",
         "data": {
           "email": "Email",
           "password": "Password"
@@ -42,7 +42,7 @@
       },
       "no_verified_address": {
         "title": "No verified email address yet",
-        "description": "This GLS account has no verified email address, so no parcels will be found yet. In the GLS app, switch on automatic parcel tracking and add and verify the email address your parcels are sent to. The account is set up now and starts finding parcels as soon as an address is verified."
+        "description": "This GLS account has no verified email address, so no parcels will be found yet. In the GLS app, switch on automatic parcel tracking and add and verify the email address your parcels are sent to. The account is set up now and starts finding parcels as soon as an address is verified. Do you sign in to the GLS app with Google, Apple or Facebook? That is a separate GLS account, even with the same email address: verify the address in the account you sign in to with your email address and password."
       },
       "tracking": {
         "title": "Set up GLS",
@@ -290,7 +290,7 @@
   "issues": {
     "no_verified_address": {
       "title": "GLS has no verified email address",
-      "description": "The account \"{identifier}\" only finds incoming parcels for email addresses verified in the GLS app. In the app, switch on automatic parcel tracking and verify the email address your parcels are sent to. This notice clears itself once an address is verified."
+      "description": "The account \"{identifier}\" only finds incoming parcels for email addresses verified in the GLS app. In the app, switch on automatic parcel tracking and verify the email address your parcels are sent to. This notice clears itself once an address is verified. Do you sign in to the GLS app with Google, Apple or Facebook? That is a separate GLS account, even with the same email address: verify the address in the account you sign in to with your email address and password."
     }
   }
 }

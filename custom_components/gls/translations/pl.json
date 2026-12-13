@@ -34,7 +34,7 @@
       },
       "de": {
         "title": "Zaloguj się do GLS Niemcy",
-        "description": "Użyj adresu e-mail i hasła do konta w aplikacji GLS. W aplikacji GLS musi być włączone automatyczne śledzenie paczek z zweryfikowanym adresem e-mail; znajdowane są tylko paczki wysłane na zweryfikowany adres. Hasło nie jest zapisywane.",
+        "description": "Użyj adresu e-mail i hasła do konta w aplikacji GLS. W aplikacji GLS musi być włączone automatyczne śledzenie paczek z zweryfikowanym adresem e-mail; znajdowane są tylko paczki wysłane na zweryfikowany adres. Hasło nie jest zapisywane. Logujesz się w aplikacji przez Google, Apple lub Facebook? To osobne konto GLS, nawet z tym samym adresem e-mail, i nie działa tutaj: użyj konta z adresem e-mail i hasłem.",
         "data": {
           "email": "E-mail",
           "password": "Hasło"
@@ -42,7 +42,7 @@
       },
       "no_verified_address": {
         "title": "Brak zweryfikowanego adresu e-mail",
-        "description": "To konto GLS nie ma zweryfikowanego adresu e-mail, więc na razie nie zostaną znalezione żadne paczki. W aplikacji GLS włącz automatyczne śledzenie paczek oraz dodaj i zweryfikuj adres e-mail, na który wysyłane są Twoje paczki. Konto zostanie teraz skonfigurowane i zacznie znajdować paczki, gdy tylko adres zostanie zweryfikowany."
+        "description": "To konto GLS nie ma zweryfikowanego adresu e-mail, więc na razie nie zostaną znalezione żadne paczki. W aplikacji GLS włącz automatyczne śledzenie paczek oraz dodaj i zweryfikuj adres e-mail, na który wysyłane są Twoje paczki. Konto zostanie teraz skonfigurowane i zacznie znajdować paczki, gdy tylko adres zostanie zweryfikowany. Logujesz się w aplikacji GLS przez Google, Apple lub Facebook? To osobne konto GLS, nawet z tym samym adresem e-mail: zweryfikuj adres na koncie, do którego logujesz się adresem e-mail i hasłem."
       },
       "tracking": {
         "title": "Konfiguracja GLS",
@@ -290,7 +290,7 @@
   "issues": {
     "no_verified_address": {
       "title": "GLS nie ma zweryfikowanego adresu e-mail",
-      "description": "Konto „{identifier}” znajduje paczki przychodzące tylko dla adresów e-mail zweryfikowanych w aplikacji GLS. W aplikacji włącz automatyczne śledzenie paczek i zweryfikuj adres e-mail, na który wysyłane są Twoje paczki. To powiadomienie zniknie samo, gdy adres zostanie zweryfikowany."
+      "description": "Konto „{identifier}” znajduje paczki przychodzące tylko dla adresów e-mail zweryfikowanych w aplikacji GLS. W aplikacji włącz automatyczne śledzenie paczek i zweryfikuj adres e-mail, na który wysyłane są Twoje paczki. To powiadomienie zniknie samo, gdy adres zostanie zweryfikowany. Logujesz się w aplikacji GLS przez Google, Apple lub Facebook? To osobne konto GLS, nawet z tym samym adresem e-mail: zweryfikuj adres na koncie, do którego logujesz się adresem e-mail i hasłem."
     }
   }
 }

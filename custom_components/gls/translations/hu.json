@@ -34,7 +34,7 @@
       },
       "de": {
         "title": "Bejelentkezés: GLS Németország",
-        "description": "Használd a GLS-alkalmazásfiókod e-mail-címét és jelszavát. A GLS-alkalmazásban be kell kapcsolni az automatikus csomagkövetést egy megerősített e-mail-címmel; csak a megerősített címre küldött csomagok jelennek meg. A jelszavadat nem tároljuk.",
+        "description": "Használd a GLS-alkalmazásfiókod e-mail-címét és jelszavát. A GLS-alkalmazásban be kell kapcsolni az automatikus csomagkövetést egy megerősített e-mail-címmel; csak a megerősített címre küldött csomagok jelennek meg. A jelszavadat nem tároljuk. Google-, Apple- vagy Facebook-fiókkal lépsz be az alkalmazásba? Az egy külön GLS-fiók, még ugyanazzal az e-mail-címmel is, és itt nem használható: használj e-mail-címes és jelszavas fiókot.",
         "data": {
           "email": "E-mail",
           "password": "Jelszó"
@@ -42,7 +42,7 @@
       },
       "no_verified_address": {
         "title": "Még nincs megerősített e-mail-cím",
-        "description": "Ennek a GLS-fióknak nincs megerősített e-mail-címe, ezért egyelőre nem találhatók csomagok. A GLS-alkalmazásban kapcsold be az automatikus csomagkövetést, majd add hozzá és erősítsd meg azt az e-mail-címet, amelyre a csomagjaid érkeznek. A fiók most beállítódik, és amint egy cím megerősítést nyer, elkezdi keresni a csomagokat."
+        "description": "Ennek a GLS-fióknak nincs megerősített e-mail-címe, ezért egyelőre nem találhatók csomagok. A GLS-alkalmazásban kapcsold be az automatikus csomagkövetést, majd add hozzá és erősítsd meg azt az e-mail-címet, amelyre a csomagjaid érkeznek. A fiók most beállítódik, és amint egy cím megerősítést nyer, elkezdi keresni a csomagokat. Google-, Apple- vagy Facebook-fiókkal lépsz be a GLS alkalmazásba? Az egy külön GLS-fiók, még ugyanazzal az e-mail-címmel is: igazold a címet abban a fiókban, amelybe e-mail-címmel és jelszóval lépsz be."
       },
       "tracking": {
         "title": "GLS beállítása",
@@ -290,7 +290,7 @@
   "issues": {
     "no_verified_address": {
       "title": "A GLS-nek nincs megerősített e-mail-címe",
-      "description": "A(z) \"{identifier}\" fiók csak a GLS-alkalmazásban megerősített e-mail-címekre érkező csomagokat találja meg. Az alkalmazásban kapcsold be az automatikus csomagkövetést, és erősítsd meg azt az e-mail-címet, amelyre a csomagjaid érkeznek. Ez az értesítés magától eltűnik, amint egy cím megerősítést nyer."
+      "description": "A(z) \"{identifier}\" fiók csak a GLS-alkalmazásban megerősített e-mail-címekre érkező csomagokat találja meg. Az alkalmazásban kapcsold be az automatikus csomagkövetést, és erősítsd meg azt az e-mail-címet, amelyre a csomagjaid érkeznek. Ez az értesítés magától eltűnik, amint egy cím megerősítést nyer. Google-, Apple- vagy Facebook-fiókkal lépsz be a GLS alkalmazásba? Az egy külön GLS-fiók, még ugyanazzal az e-mail-címmel is: igazold a címet abban a fiókban, amelybe e-mail-címmel és jelszóval lépsz be."
     }
   }
 }

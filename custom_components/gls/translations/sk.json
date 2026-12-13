@@ -34,7 +34,7 @@
       },
       "de": {
         "title": "Prihláste sa do GLS Nemecko",
-        "description": "Použite e-mailovú adresu a heslo k svojmu účtu v aplikácii GLS. V aplikácii GLS musí byť zapnuté automatické sledovanie zásielok s overenou e-mailovou adresou; nájdu sa len zásielky odoslané na overenú adresu. Heslo sa neukladá.",
+        "description": "Použite e-mailovú adresu a heslo k svojmu účtu v aplikácii GLS. V aplikácii GLS musí byť zapnuté automatické sledovanie zásielok s overenou e-mailovou adresou; nájdu sa len zásielky odoslané na overenú adresu. Heslo sa neukladá. Prihlasujete sa do aplikácie cez Google, Apple alebo Facebook? Je to samostatný účet GLS, aj s rovnakou e-mailovou adresou, a tu nefunguje: použite účet s e-mailovou adresou a heslom.",
         "data": {
           "email": "E-mail",
           "password": "Heslo"
@@ -42,7 +42,7 @@
       },
       "no_verified_address": {
         "title": "Zatiaľ žiadna overená e-mailová adresa",
-        "description": "Tento účet GLS nemá overenú e-mailovú adresu, takže sa zatiaľ nenájdu žiadne zásielky. V aplikácii GLS zapnite automatické sledovanie zásielok a pridajte a overte e-mailovú adresu, na ktorú sa vám zásielky posielajú. Účet sa teraz nastaví a zásielky začne hľadať, hneď ako bude adresa overená."
+        "description": "Tento účet GLS nemá overenú e-mailovú adresu, takže sa zatiaľ nenájdu žiadne zásielky. V aplikácii GLS zapnite automatické sledovanie zásielok a pridajte a overte e-mailovú adresu, na ktorú sa vám zásielky posielajú. Účet sa teraz nastaví a zásielky začne hľadať, hneď ako bude adresa overená. Prihlasujete sa do aplikácie GLS cez Google, Apple alebo Facebook? Je to samostatný účet GLS, aj s rovnakou e-mailovou adresou: overte adresu v účte, do ktorého sa prihlasujete e-mailovou adresou a heslom."
       },
       "tracking": {
         "title": "Nastaviť GLS",
@@ -290,7 +290,7 @@
   "issues": {
     "no_verified_address": {
       "title": "GLS nemá overenú e-mailovú adresu",
-      "description": "Účet „{identifier}“ nájde prichádzajúce zásielky len pre e-mailové adresy overené v aplikácii GLS. V aplikácii zapnite automatické sledovanie zásielok a overte e-mailovú adresu, na ktorú sa vám zásielky posielajú. Toto upozornenie zmizne samo, hneď ako bude adresa overená."
+      "description": "Účet „{identifier}“ nájde prichádzajúce zásielky len pre e-mailové adresy overené v aplikácii GLS. V aplikácii zapnite automatické sledovanie zásielok a overte e-mailovú adresu, na ktorú sa vám zásielky posielajú. Toto upozornenie zmizne samo, hneď ako bude adresa overená. Prihlasujete sa do aplikácie GLS cez Google, Apple alebo Facebook? Je to samostatný účet GLS, aj s rovnakou e-mailovou adresou: overte adresu v účte, do ktorého sa prihlasujete e-mailovou adresou a heslom."
     }
   }
 }

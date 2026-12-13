@@ -34,7 +34,7 @@
       },
       "de": {
         "title": "Sínigh isteach chuig GLS na Gearmáine",
-        "description": "Úsáid seoladh ríomhphoist agus pasfhocal do chuntais san aip GLS. Caithfidh rianú uathoibríoch pacáistí a bheith cumasaithe san aip GLS le seoladh ríomhphoist fíoraithe; ní aimsítear ach pacáistí a seoltar chuig seoladh fíoraithe. Ní stóráiltear do phasfhocal.",
+        "description": "Úsáid seoladh ríomhphoist agus pasfhocal do chuntais san aip GLS. Caithfidh rianú uathoibríoch pacáistí a bheith cumasaithe san aip GLS le seoladh ríomhphoist fíoraithe; ní aimsítear ach pacáistí a seoltar chuig seoladh fíoraithe. Ní stóráiltear do phasfhocal. An sínítear isteach san aip le Google, Apple nó Facebook? Is cuntas GLS ar leith é sin, fiú leis an seoladh ríomhphoist céanna, agus ní oibríonn sé anseo: úsáid cuntas le seoladh ríomhphoist agus pasfhocal.",
         "data": {
           "email": "Ríomhphost",
           "password": "Pasfhocal"
@@ -42,7 +42,7 @@
       },
       "no_verified_address": {
         "title": "Níl seoladh ríomhphoist fíoraithe ann fós",
-        "description": "Níl seoladh ríomhphoist fíoraithe ag an gcuntas GLS seo, mar sin ní aimseofar pacáistí fós. San aip GLS, cumasaigh rianú uathoibríoch pacáistí agus cuir leis agus fíoraigh an seoladh ríomhphoist a seoltar do phacáistí chuige. Socraítear an cuntas anois agus tosóidh sé ag aimsiú pacáistí a luaithe a fhíoraítear seoladh."
+        "description": "Níl seoladh ríomhphoist fíoraithe ag an gcuntas GLS seo, mar sin ní aimseofar pacáistí fós. San aip GLS, cumasaigh rianú uathoibríoch pacáistí agus cuir leis agus fíoraigh an seoladh ríomhphoist a seoltar do phacáistí chuige. Socraítear an cuntas anois agus tosóidh sé ag aimsiú pacáistí a luaithe a fhíoraítear seoladh. An sínítear isteach in aip GLS le Google, Apple nó Facebook? Is cuntas GLS ar leith é sin, fiú leis an seoladh ríomhphoist céanna: deimhnigh an seoladh sa chuntas a síníonn tú isteach ann le do sheoladh ríomhphoist agus do phasfhocal."
       },
       "tracking": {
         "title": "Socraigh GLS",
@@ -290,7 +290,7 @@
   "issues": {
     "no_verified_address": {
       "title": "Níl seoladh ríomhphoist fíoraithe ag GLS",
-      "description": "Ní aimsíonn cuntas \"{identifier}\" pacáistí isteach ach do sheoltaí ríomhphoist atá fíoraithe san aip GLS. San aip, cumasaigh rianú uathoibríoch pacáistí agus fíoraigh an seoladh ríomhphoist a seoltar do phacáistí chuige. Imíonn an fógra seo uaidh féin nuair a fhíoraítear seoladh."
+      "description": "Ní aimsíonn cuntas \"{identifier}\" pacáistí isteach ach do sheoltaí ríomhphoist atá fíoraithe san aip GLS. San aip, cumasaigh rianú uathoibríoch pacáistí agus fíoraigh an seoladh ríomhphoist a seoltar do phacáistí chuige. Imíonn an fógra seo uaidh féin nuair a fhíoraítear seoladh. An sínítear isteach in aip GLS le Google, Apple nó Facebook? Is cuntas GLS ar leith é sin, fiú leis an seoladh ríomhphoist céanna: deimhnigh an seoladh sa chuntas a síníonn tú isteach ann le do sheoladh ríomhphoist agus do phasfhocal."
     }
   }
 }

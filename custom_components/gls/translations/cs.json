@@ -34,7 +34,7 @@
       },
       "de": {
         "title": "Přihlaste se do GLS Německo",
-        "description": "Použijte e-mailovou adresu a heslo ke svému účtu v aplikaci GLS. V aplikaci GLS musí být zapnuté automatické sledování zásilek s ověřenou e-mailovou adresou; najdou se jen zásilky odeslané na ověřenou adresu. Heslo se neukládá.",
+        "description": "Použijte e-mailovou adresu a heslo ke svému účtu v aplikaci GLS. V aplikaci GLS musí být zapnuté automatické sledování zásilek s ověřenou e-mailovou adresou; najdou se jen zásilky odeslané na ověřenou adresu. Heslo se neukládá. Přihlašujete se do aplikace přes Google, Apple nebo Facebook? Je to samostatný účet GLS, i se stejnou e-mailovou adresou, a zde nefunguje: použijte účet s e-mailovou adresou a heslem.",
         "data": {
           "email": "E-mail",
           "password": "Heslo"
@@ -42,7 +42,7 @@
       },
       "no_verified_address": {
         "title": "Zatím žádná ověřená e-mailová adresa",
-        "description": "Tento účet GLS nemá ověřenou e-mailovou adresu, takže se zatím nenajdou žádné zásilky. V aplikaci GLS zapněte automatické sledování zásilek a přidejte a ověřte e-mailovou adresu, na kterou se vám zásilky posílají. Účet se nyní nastaví a zásilky začne hledat, jakmile bude adresa ověřena."
+        "description": "Tento účet GLS nemá ověřenou e-mailovou adresu, takže se zatím nenajdou žádné zásilky. V aplikaci GLS zapněte automatické sledování zásilek a přidejte a ověřte e-mailovou adresu, na kterou se vám zásilky posílají. Účet se nyní nastaví a zásilky začne hledat, jakmile bude adresa ověřena. Přihlašujete se do aplikace GLS přes Google, Apple nebo Facebook? Je to samostatný účet GLS, i se stejnou e-mailovou adresou: ověřte adresu v účtu, do kterého se přihlašujete e-mailovou adresou a heslem."
       },
       "tracking": {
         "title": "Nastavit GLS",
@@ -290,7 +290,7 @@
   "issues": {
     "no_verified_address": {
       "title": "GLS nemá ověřenou e-mailovou adresu",
-      "description": "Účet „{identifier}“ najde příchozí zásilky jen pro e-mailové adresy ověřené v aplikaci GLS. V aplikaci zapněte automatické sledování zásilek a ověřte e-mailovou adresu, na kterou se vám zásilky posílají. Toto upozornění zmizí samo, jakmile bude adresa ověřena."
+      "description": "Účet „{identifier}“ najde příchozí zásilky jen pro e-mailové adresy ověřené v aplikaci GLS. V aplikaci zapněte automatické sledování zásilek a ověřte e-mailovou adresu, na kterou se vám zásilky posílají. Toto upozornění zmizí samo, jakmile bude adresa ověřena. Přihlašujete se do aplikace GLS přes Google, Apple nebo Facebook? Je to samostatný účet GLS, i se stejnou e-mailovou adresou: ověřte adresu v účtu, do kterého se přihlašujete e-mailovou adresou a heslem."
     }
   }
 }

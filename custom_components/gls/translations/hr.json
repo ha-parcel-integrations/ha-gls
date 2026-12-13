@@ -34,7 +34,7 @@
       },
       "de": {
         "title": "Prijava na GLS Njemačku",
-        "description": "Upotrijebite e-adresu i lozinku svog računa u aplikaciji GLS. U aplikaciji GLS mora biti uključeno automatsko praćenje paketa s potvrđenom e-adresom; pronalaze se samo paketi poslani na potvrđenu adresu. Vaša se lozinka ne pohranjuje.",
+        "description": "Upotrijebite e-adresu i lozinku svog računa u aplikaciji GLS. U aplikaciji GLS mora biti uključeno automatsko praćenje paketa s potvrđenom e-adresom; pronalaze se samo paketi poslani na potvrđenu adresu. Vaša se lozinka ne pohranjuje. Prijavljujete li se u aplikaciju putem Googlea, Applea ili Facebooka? To je zaseban GLS račun, čak i s istom e-adresom, i ovdje ne radi: koristite račun s e-adresom i lozinkom.",
         "data": {
           "email": "E-pošta",
           "password": "Lozinka"
@@ -42,7 +42,7 @@
       },
       "no_verified_address": {
         "title": "Još nema potvrđene e-adrese",
-        "description": "Ovaj GLS račun nema potvrđenu e-adresu pa se još neće pronaći nijedan paket. U aplikaciji GLS uključite automatsko praćenje paketa te dodajte i potvrdite e-adresu na koju se šalju vaši paketi. Račun se sada postavlja i počet će pronalaziti pakete čim se adresa potvrdi."
+        "description": "Ovaj GLS račun nema potvrđenu e-adresu pa se još neće pronaći nijedan paket. U aplikaciji GLS uključite automatsko praćenje paketa te dodajte i potvrdite e-adresu na koju se šalju vaši paketi. Račun se sada postavlja i počet će pronalaziti pakete čim se adresa potvrdi. Prijavljujete li se u aplikaciju GLS putem Googlea, Applea ili Facebooka? To je zaseban GLS račun, čak i s istom e-adresom: potvrdite adresu u računu u koji se prijavljujete e-adresom i lozinkom."
       },
       "tracking": {
         "title": "Postavljanje GLS-a",
@@ -290,7 +290,7 @@
   "issues": {
     "no_verified_address": {
       "title": "GLS nema potvrđenu e-adresu",
-      "description": "Račun \"{identifier}\" pronalazi dolazne pakete samo za e-adrese potvrđene u aplikaciji GLS. U aplikaciji uključite automatsko praćenje paketa i potvrdite e-adresu na koju se šalju vaši paketi. Ova obavijest nestaje sama čim se adresa potvrdi."
+      "description": "Račun \"{identifier}\" pronalazi dolazne pakete samo za e-adrese potvrđene u aplikaciji GLS. U aplikaciji uključite automatsko praćenje paketa i potvrdite e-adresu na koju se šalju vaši paketi. Ova obavijest nestaje sama čim se adresa potvrdi. Prijavljujete li se u aplikaciju GLS putem Googlea, Applea ili Facebooka? To je zaseban GLS račun, čak i s istom e-adresom: potvrdite adresu u računu u koji se prijavljujete e-adresom i lozinkom."
     }
   }
 }
