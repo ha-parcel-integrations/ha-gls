@@ -98,6 +98,10 @@ _STATE_MAP: dict[int, ParcelStatus] = {
     5: ParcelStatus.PROBLEM,  # Terug op depot - aflevering gepland voor eerstvolgende werkdag
 }
 
+# A delivered scan carrying this subState is the hand-over to a ParcelShop,
+# where the parcel still waits to be collected.
+_SUBSTATE_AT_PARCELSHOP = 3
+
 # Points at the pre-filled issue template rather than a blank form, so a
 # user following this link from their log lands somewhere that already
 # asks the right questions.
@@ -178,11 +182,32 @@ def _stamp(value: Any) -> str | None:
     return localize_naive(parsed, _AMSTERDAM).isoformat()
 
 
-def _newest_mappable_scan(scans: list | None) -> ParcelStatus | None:
+def _shop(raw: dict) -> dict | str | None:
+    """Return the populated ``deliveryScanInfo.parcelShop``, or ``None``."""
+    shop = (raw.get("deliveryScanInfo") or {}).get("parcelShop")
+    return shop if isinstance(shop, (dict, str)) and shop else None
+
+
+def _scan_status(scan: dict, *, at_shop: bool) -> ParcelStatus | None:
+    """Map one scan, reading a ParcelShop hand-over as ``at_pickup_point``."""
+    state = scan.get("state")
+    status = _STATE_MAP.get(state) if isinstance(state, int) else None
+    if (
+        at_shop
+        and status is ParcelStatus.DELIVERED
+        and scan.get("subState") == _SUBSTATE_AT_PARCELSHOP
+    ):
+        return ParcelStatus.AT_PICKUP_POINT
+    return status
+
+
+def _newest_mappable_scan(
+    scans: list | None, *, at_shop: bool = False
+) -> ParcelStatus | None:
     """Return the status of the newest scan whose ``state`` is mapped."""
     best: tuple[datetime, ParcelStatus] | None = None
     for scan in scans or []:
-        status = _STATE_MAP.get(scan.get("state"))
+        status = _scan_status(scan, at_shop=at_shop)
         moment = _parse_iso(_stamp(scan.get("dateTime")))
         if status is None or moment is None:
             continue
@@ -192,7 +217,10 @@ def _newest_mappable_scan(scans: list | None) -> ParcelStatus | None:
 
 
 def build_history(
-    scans: list | None, *, max_events: int = HISTORY_MAX_EVENTS
+    scans: list | None,
+    *,
+    max_events: int = HISTORY_MAX_EVENTS,
+    at_shop: bool = False,
 ) -> list[dict]:
     """Build the canonical ``history`` list from the GLS ``scans`` array.
 
@@ -209,9 +237,12 @@ def build_history(
         if not raw_timestamp:
             continue
         timestamp = _stamp(raw_timestamp) or raw_timestamp
+        status = map_event_status(scan.get("state"))
+        if status is ParcelStatus.DELIVERED:
+            status = _scan_status(scan, at_shop=at_shop)
         entry = {
             "timestamp": timestamp,
-            "status": map_event_status(scan.get("state")),
+            "status": status,
             "raw_status": scan.get("eventReasonDescr"),
         }
         dt = _parse_iso(timestamp)
@@ -268,12 +299,10 @@ def _dimensions(raw: dict) -> dict | None:
 
 def _pickup_point(raw: dict) -> str | None:
     """Return the ParcelShop name when the parcel is a pickup, else ``None``."""
-    shop = (raw.get("deliveryScanInfo") or {}).get("parcelShop")
+    shop = _shop(raw)
     if isinstance(shop, dict):
-        return shop.get("name")
-    if isinstance(shop, str):
-        return shop or None
-    return None
+        return shop.get("name") or shop.get("name1") or None
+    return shop
 
 
 def normalize_parcel_nl(
@@ -300,10 +329,16 @@ def normalize_parcel_nl(
 
     scan_info = raw.get("deliveryScanInfo") or {}
     state = raw.get("state")
+    scans = raw.get("scans")
+    at_shop = _shop(raw) is not None
+    newest = _newest_mappable_scan(scans, at_shop=at_shop)
     status = map_parcel_status_nl(
-        4 if scan_info.get("isDelivered") else state,
-        fallback=_newest_mappable_scan(raw.get("scans")),
+        4 if scan_info.get("isDelivered") else state, fallback=newest
     )
+    # GLS reports a parcel left at a ParcelShop as delivered; it is delivered
+    # only once collected, which the newest scan tells apart.
+    if status is ParcelStatus.DELIVERED and newest is ParcelStatus.AT_PICKUP_POINT:
+        status = ParcelStatus.AT_PICKUP_POINT
     delivered = status is ParcelStatus.DELIVERED
 
     delivery_status = raw.get("deliveryStatus") or {}
@@ -317,6 +352,7 @@ def normalize_parcel_nl(
         bool(raw.get("isPickup"))
         or bool((raw.get("deliveryListInfo") or {}).get("isParcelShop")),
         status,
+        (_scan_status(scan, at_shop=at_shop) for scan in scans or []),
     )
     planned_from, planned_to = planned_for_status(
         status, *planned_window(eta_min, eta_max, zone=_AMSTERDAM)
@@ -343,7 +379,7 @@ def normalize_parcel_nl(
         "url": _tracking_url(raw.get("parcelNo"), postal_code, country),
         "weight": weight,
         "dimensions": _dimensions(raw),
-        "history": build_history(raw.get("scans")) if include_history else None,
+        "history": build_history(scans, at_shop=at_shop) if include_history else None,
         "raw": with_stops_away(raw, "deliveryStatus", "driverPosition", status),
     }
 

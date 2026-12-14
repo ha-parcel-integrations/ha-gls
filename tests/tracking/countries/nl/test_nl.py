@@ -13,7 +13,7 @@ from custom_components.gls.tracking.countries.nl import (
     map_parcel_status_nl,
     normalize_parcel_nl,
 )
-from tests.payloads import active_sample, delivered_sample
+from tests.payloads import active_sample, delivered_sample, scan
 
 # ---------------------------------------------------------------------------
 # map_parcel_status_nl / map_event_status
@@ -279,3 +279,69 @@ def test_unmapped_state_without_a_mappable_scan_is_unknown_and_warns(caplog):
         parcel = normalize_parcel_nl(_nl_raw(state=97, scans=[]))
     assert parcel["status"] == ParcelStatus.UNKNOWN
     assert any("Unrecognised GLS state" in m for m in caplog.messages)
+
+
+def _parcelshop_sample() -> dict:
+    """A parcel GLS has handed to a ParcelShop, still waiting to be collected."""
+    raw = delivered_sample()
+    raw["subState"] = 3
+    raw["deliveryScanInfo"] = {
+        "isDelivered": True,
+        "dateTime": "2026-12-12T11:02:10",
+        "parcelShop": {
+            "name1": "Primera Centrum",
+            "location": {"street": "Dorpsstraat", "houseNo": "1", "city": "Ergens"},
+        },
+    }
+    raw["parcels"] = [{"lastStatus": "Aangekomen bij ParcelShop"}]
+    raw["scans"][-1] = {
+        **scan("2026-12-12T11:02:10", 4, "Overgedragen aan de GLS ParcelShop"),
+        "subState": 3,
+        "scanType": 10,
+    }
+    raw["scans"].append(
+        {
+            **scan("2026-12-12T11:22:40", 4, "Aangekomen bij ParcelShop"),
+            "subState": 3,
+            "scanType": 4,
+        }
+    )
+    return raw
+
+
+def test_parcel_waiting_at_a_parcelshop_is_at_pickup_point():
+    parcel = normalize_parcel_nl(_parcelshop_sample(), include_history=True)
+    assert parcel["status"] == ParcelStatus.AT_PICKUP_POINT
+    assert parcel["delivered"] is False
+    assert parcel["delivered_at"] is None
+    assert parcel["pickup"] is True
+    assert parcel["pickup_point"] == "Primera Centrum"
+    assert [event["status"] for event in parcel["history"][-2:]] == [
+        ParcelStatus.AT_PICKUP_POINT,
+        ParcelStatus.AT_PICKUP_POINT,
+    ]
+
+
+def test_collected_parcelshop_parcel_is_delivered_and_stays_a_pickup():
+    raw = _parcelshop_sample()
+    raw["subState"] = 0
+    raw["scans"].append(scan("2026-12-13T16:40:00", 4, "Afgeleverd"))
+    parcel = normalize_parcel_nl(raw)
+    assert parcel["status"] == ParcelStatus.DELIVERED
+    assert parcel["delivered"] is True
+    assert parcel["pickup"] is True
+    assert parcel["pickup_point"] == "Primera Centrum"
+
+
+def test_parcelshop_name_wins_over_name1():
+    raw = _parcelshop_sample()
+    raw["deliveryScanInfo"]["parcelShop"]["name"] = "Shop"
+    assert normalize_parcel_nl(raw)["pickup_point"] == "Shop"
+
+
+def test_substate_3_without_a_parcelshop_stays_delivered():
+    raw = _parcelshop_sample()
+    raw["deliveryScanInfo"]["parcelShop"] = None
+    parcel = normalize_parcel_nl(raw)
+    assert parcel["status"] == ParcelStatus.DELIVERED
+    assert parcel["pickup_point"] is None
