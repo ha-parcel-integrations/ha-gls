@@ -440,7 +440,11 @@ attributes.
   reached `at_pickup_point`, so it stays true once collected. US and Canada
   publish a constant `False`.
 - `delivered` is `status is DELIVERED`; NL's `isDelivered` is folded into the
-  state before the mapping. A group `retourFlag` return stays `returning` with
+  state before the mapping. NL has no pickup state: `isDelivered` is already
+  true on the hand-over to a ParcelShop, so a populated `parcelShop` with the
+  newest scan at `subState: 3` is `at_pickup_point`. Collection is the next
+  scan, `subState: 0` (`scanType 10`, `reasonNo 1240`), confirmed on a real
+  parcel (ha-gls#44). A group `retourFlag` return stays `returning` with
   `delivered: false` even when `statusInfo` says `DELIVERED`: nothing shows that
   word means back at the sender. It counts once a real return confirms it.
 - Group `delivered_at` is the newest `history[]` event whose `evtNo` maps to
@@ -466,9 +470,6 @@ attributes.
 
 ### Open evidence (no code change until a real parcel shows it)
 
-- **NL pickup**: there is no `AT_PICKUP_POINT` state, and `isDelivered` sits in
-  the same `deliveryScanInfo` block as `parcelShop`, so it may also fire on a
-  drop-off at the shop. Unknown whether a collected parcel looks different.
 - **Group pickup after collection**: only the locker event (`evtNo 3.896`) is
   mapped, so a parcel collected at a ParcelShop loses `pickup`; the `rstt029`
   fallback has no history to recover it from either.

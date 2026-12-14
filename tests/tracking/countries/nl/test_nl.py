@@ -325,7 +325,18 @@ def test_parcel_waiting_at_a_parcelshop_is_at_pickup_point():
 def test_collected_parcelshop_parcel_is_delivered_and_stays_a_pickup():
     raw = _parcelshop_sample()
     raw["subState"] = 0
-    raw["scans"].append(scan("2026-12-13T16:40:00", 4, "Afgeleverd"))
+    raw["scans"].append(
+        {
+            **scan(
+                "2026-12-13T16:40:00",
+                4,
+                "Het pakket wordt aan de ontvanger in de GLS ParcelShop overhandigd.",
+            ),
+            "subState": 0,
+            "scanType": 10,
+            "reasonNo": 1240,
+        }
+    )
     parcel = normalize_parcel_nl(raw)
     assert parcel["status"] == ParcelStatus.DELIVERED
     assert parcel["delivered"] is True
