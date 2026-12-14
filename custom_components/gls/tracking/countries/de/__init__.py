@@ -5,7 +5,7 @@ have ever been captured, and both came back with
 ``latestStatusText: ""`` and no status field at all. So the
 status map below is **derivation-first**, not enum-first: the enum table
 has never been seen on the wire and is wired in only as a fallback layer, not
-the primary mechanism. Every pre-1.0 WARNING obligation is implemented in
+the primary mechanism. Every unconfirmed-data WARNING obligation is implemented in
 full — that logging is how this branch gets corrected once a
 real in-transit parcel is finally captured, without a second build session.
 

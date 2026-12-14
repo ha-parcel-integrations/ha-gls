@@ -453,7 +453,7 @@ pointing at this same package, never a copy of it.**
 The package carries an unusually dense set of one-shot warnings — unmapped
 status and event codes, postcode mismatch, unexpected top-level keys, history
 out of order, unparseable timestamps, odd weight formats, unexpected info types,
-unexpected 5xx. That is the pre-1.0 discipline from `CONVENTIONS.md` applied to
+unexpected 5xx. That is the unconfirmed-data discipline from `CONVENTIONS.md` applied to
 a payload family observed on far fewer real parcels than NL's.
 
 ### The US returns several shipments per tracking number

@@ -456,7 +456,7 @@ def test_a_parcel_shop_named_by_a_gls_point_scan_is_a_pickup_point():
 
 
 # ---------------------------------------------------------------------------
-# Pre-1.0 WARNING obligations
+# Unconfirmed-data WARNING obligations
 # ---------------------------------------------------------------------------
 
 
