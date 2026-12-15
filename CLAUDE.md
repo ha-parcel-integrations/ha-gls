@@ -1,9 +1,8 @@
 # Working in this repository
 
 Home Assistant custom integration for **GLS** parcel tracking (25 countries).
-Distributed via HACS; not part of HA core. Fourth carrier in the suite (with DHL,
-DPD, PostNL) — same canonical shape, events and entity set; **mirror DHL when in
-doubt**. Manual tracking (user-entered codes), plus optional account
+Distributed via HACS; not part of HA core. Fourth carrier in the suite — same
+canonical shape, events and entity set. Manual tracking (user-entered codes), plus optional account
 discovery (Denmark, Poland, Germany). No DTO layer.
 
 Three places hold the knowledge, and they do not overlap:
@@ -155,7 +154,7 @@ snapshot on `runtime_data` first**: HA notifies it on *every*
 `async_update_entry`, so a DE write that only rotated `appInstanceId`, or a
 rotated account token, otherwise polls as well — and `async_request_refresh`
 goes straight past HA's "Enable polling for updates" system option, which only
-gates the *scheduled* refresh (see ha-usps#14). A newly learned
+gates the *scheduled* refresh. A newly learned
 `parcelNumber` does change the options, so `_persist_de_state` still gets its
 refresh.
 
@@ -173,8 +172,7 @@ never part of the alias. Don't conflate them.
 
 **Dispatch lives in `tracking/api.py`, not the coordinator** — `GlsApiClient.async_get_parcel`
 picks NL / CA / US / PL / DE / ES+PT / group; the coordinator polls a flat pair list and never learns
-the country. DPD dispatches in its coordinator instead; **don't "align" the
-two.** Concern-level files (`tracking/coordinator.py`, `sensor.py`, `diagnostics.py`, …)
+the country; **don't move the dispatch there.** Concern-level files (`tracking/coordinator.py`, `sensor.py`, `diagnostics.py`, …)
 stay free of per-country branching — they dispatch into `tracking/countries/<code>/`.
 
 **A country gets its own submodule on structural divergence from NL** (auth
@@ -403,7 +401,7 @@ accepts the likely shapes (a mapping with `latitude`/`lat` and
 shape with its keys, never its values. While `live` is not empty the hub polls
 every 2 minutes (`live_poll_interval`, plus a per-install offset in seconds)
 instead of the hot tier. Trackers are removed via the registry after a complete
-poll only (`live_complete`), as DHL does.
+poll only (`live_complete`).
 
 **Germany's driver comes from the real-time tracking service.** The details'
 live block is only the fallback and the account inbox has none, so with the
@@ -480,7 +478,7 @@ attributes.
 - `next_delivery` skips a parcel whose window has ended; the calendar shows a
   00:00:00–23:59:59 window as an all-day event.
 
-## Entities (same set as DHL, entry-scoped)
+## Entities (entry-scoped)
 
 `sensor` (incoming summary + per-parcel + next_delivery + en_route_to_pickup_point
 + awaiting_pickup + delivered_parcels + diagnostic `last_update`), `button`

@@ -126,8 +126,7 @@ async def test_semantic_not_found_returns_none():
 
 async def test_a_404_without_the_notfound_detail_is_a_transport_failure():
     """Only the carrier's own ``notFound`` means absence. This is why the
-    branch has its own test rather than a shared one — see the is_not_found
-    revert in the DHL DE build (c480eac)."""
+    branch has its own test rather than a shared one."""
     body = {"error": {"status": 404, "name": "NotFoundError"}}
     with pytest.raises(GlsApiError):
         await async_get_parcel_es(_session(404, body), NUMBER, POSTCODE)

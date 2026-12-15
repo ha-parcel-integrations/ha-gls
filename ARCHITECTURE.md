@@ -17,8 +17,7 @@ account instead; it has its own authenticated session and account coordinator,
 without changing manual Danish tracking.
 
 This is the suite's first multi-country carrier, so the country-package pattern
-originated here. DPD followed it later with a different dispatch point — check
-each repo rather than assuming they match.
+originated here.
 
 ## Project layout
 
@@ -69,8 +68,8 @@ GlsApiError` and existing test patch targets keep working.
 
 **The dispatch point is `GlsApiClient.async_get_parcel` in `tracking/api.py`**, not the
 coordinator. The coordinator polls a flat list of `(parcel_no, postal_code)`
-pairs and never learns which country it is talking to. (DPD puts its dispatch
-in the coordinator instead; do not "align" the two — GLS's per-parcel fetch has
+pairs and never learns which country it is talking to. (Do not
+move it there — GLS's per-parcel fetch has
 no account-level list call to branch on. The separate account coordinator
 handles Danish account discovery.)
 
@@ -664,10 +663,10 @@ precisely to reveal that.
 
 ### Fields and PII
 
-`weight` and `dimensions` are populated (GLS provides them, unlike DHL); `text`
+`weight` and `dimensions` are populated (GLS provides them); `text`
 is formatted only when all three sides are known. History is opt-in and default
 off, built from the `scans[]` already in the response — no extra request. The
-delivered-retention filter is display-only. Events fire exactly as DHL's.
+delivered-retention filter is display-only. Events follow the suite contract.
 
 The recipient's email, address and preference UUIDs are redacted in
 `diagnostics.py`. They still ride in the per-parcel `raw` attribute — the user's
@@ -733,7 +732,7 @@ the arrival bounds, and how often the position moves.
 
 ## Entities
 
-Same set as DHL, entry-scoped: `sensor` (incoming summary, per-parcel,
+Entry-scoped: `sensor` (incoming summary, per-parcel,
 `next_delivery`, `en_route_to_pickup_point`, `awaiting_pickup`,
 `delivered_parcels`, diagnostic `last_update`), `button` (refresh), `calendar`
 (deliveries, read-only, enabled by default), `device_tracker` (the driver per

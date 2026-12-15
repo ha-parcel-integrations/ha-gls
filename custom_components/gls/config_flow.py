@@ -58,7 +58,7 @@ _COUNTRY_SELECTOR = selector.SelectSelector(
     selector.SelectSelectorConfig(
         # Selector option values double as hassfest translation keys, which
         # must be lowercase — COUNTRIES/CONF_COUNTRY's actual stored value
-        # stays upper-case (DPD-style ``"NL"``/``"DE"``) everywhere else, so
+        # stays upper-case (``"NL"``/``"DE"``) everywhere else, so
         # this list is a display-only lowercase mirror. async_step_tracking
         # upper-cases the submitted value right back before using it.
         options=[code.lower() for code in COUNTRIES],

@@ -648,8 +648,8 @@ def map_parcel_status_group(
 
 # ``history[].evtNo`` — an observed subset, not a documented enum (nothing
 # published enumerates the full code space), so this maps only what's been
-# seen on a real capture and reports anything else with a one-shot warning,
-# the same convention DHL's ``map_event_status`` uses. ``3.896``'s ``evtDscr``
+# seen on a real capture and reports anything else with a one-shot warning.
+# ``3.896``'s ``evtDscr``
 # ("The parcel has been delivered into the ParcelLocker.") unambiguously
 # describes *that event* as a pickup-point moment, so it maps here even
 # though whether a parcel *sitting* in a locker reports parcel-level
@@ -672,7 +672,7 @@ def map_event_status_group(evt_no: str | None) -> ParcelStatus | None:
 
     Unlike :func:`map_parcel_status_group`, an unmapped code reports as
     ``None`` (the history entry keeps ``status: null``) rather than falling
-    back to ``ParcelStatus.UNKNOWN`` — mirroring DHL's per-event convention,
+    back to ``ParcelStatus.UNKNOWN``,
     since a single parcel's status is a required field but any one history
     entry's status is inherently optional.
     """
@@ -768,7 +768,7 @@ def _build_history_group(
 
     ``status`` is derived per event from ``evtNo`` via
     :func:`map_event_status_group` — the same "map what's been seen, warn on
-    the rest" convention DHL's history uses. ``evtNo`` repeats across
+    the rest" convention. ``evtNo`` repeats across
     entries, so it is never used as a dedup key either — every entry the
     wire sends is kept.
     """

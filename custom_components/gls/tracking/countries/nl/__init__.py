@@ -228,7 +228,7 @@ def build_history(
     suite carriers. GLS provides human event text, so ``raw_status`` is the
     Dutch ``eventReasonDescr``. Sorted oldest → newest and capped to the most
     recent ``max_events``. Comes free with the details call (no extra
-    request), unlike DHL's separate track-trace call.
+    request).
     """
     parseable: list[tuple[datetime, dict]] = []
     unparseable: list[dict] = []
@@ -277,8 +277,7 @@ def _dimensions(raw: dict) -> dict | None:
     """Return the canonical dimensions dict (cm) from the raw payload.
 
     ``text`` is only formatted when all three sides are known — a partial
-    payload must not yield strings like ``"30 x None x None cm"``. Mirrors
-    DPD's ``_augment_dimensions`` behaviour.
+    payload must not yield strings like ``"30 x None x None cm"``.
     """
     length = raw.get("length")
     width = raw.get("width")
@@ -314,7 +313,7 @@ def normalize_parcel_nl(
 ) -> dict:
     """Return a carrier-agnostic parcel dict with the original GLS payload under ``raw``.
 
-    GLS provides more than DHL: ``weight`` and ``dimensions`` are populated.
+    ``weight`` and ``dimensions`` are populated.
     The expected delivery window is ``deliveryStatus.etaTimestampMin/Max``
     (only while the parcel is still on its way); a delivery day ends in
     Amsterdam time.
