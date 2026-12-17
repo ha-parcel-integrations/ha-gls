@@ -82,11 +82,13 @@ Paste [`track_parcels_from_email.yaml`](track_parcels_from_email.yaml) and adapt
 
 ```
 (?<![0-9])[0-9]{11,14}(?![0-9])        — only applied to GLS mails
+(?<![0-9A-Za-z])[A-Z][A-Z0-9] ?[0-9]{9}(?![0-9A-Za-z])  — only applied to GLS Italy mails
 ```
 
-GLS parcel numbers are long digit runs, which is a *weak* signal on its own — so the example only applies it when the mail actually looks like GLS (`'gls' in sender or subject`). Two further notes:
+GLS parcel numbers are long digit runs, which is a *weak* signal on its own — so the example only applies it when the mail actually looks like GLS (`'gls' in sender or subject`). Three further notes:
 
 - **Phone numbers collide.** An 11-digit Dutch phone number in international notation (`31…`) sits inside the 11–14 digit range; the `reject('match', '31[0-9]{9}$')` filter drops it. **Adapt the country code to yours.**
+- **GLS Italy prints a different number.** Its mails show a two-character depot code, a space and 9 digits (`UF 662377471`), which the digit-run regex never matches. For senders containing `gls-italy` the example matches `[A-Z][A-Z0-9] ?[0-9]{9}` instead and removes the space, because `gls.track_parcel` only accepts the number without it.
 - **The short tracking ID is not matched.** GLS also accepts a short alphanumeric ID (e.g. `00L1B3BX`) alongside the long numeric parcel number — both resolve to the same shipment. It is deliberately *not* in the regex: a 6–20 character alphanumeric pattern would match half the words in an e-mail. Use the long number, or let the AI fallback handle it.
 
 ### `postal_code` is optional

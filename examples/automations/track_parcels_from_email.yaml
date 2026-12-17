@@ -20,7 +20,8 @@
 alias: "GLS: track from e-mail"
 description: >-
   Listens to imap_content events from all IMAP entries. Fast regex path for
-  GLS parcel numbers (11-14 digits, only in GLS mails); optional AI fallback
+  GLS parcel numbers (11-14 digits, only in GLS mails; GLS Italy's depot code
+  plus 9 digits, only in GLS Italy mails); optional AI fallback
   for mails whose layout the regex does not recognise.
 mode: queued
 max: 10
