@@ -35,11 +35,20 @@ variables:
   body: "{{ trigger.event.data.text | default('') }}"
   content: "{{ subject ~ ' ' ~ body }}"
   is_gls_mail: "{{ 'gls' in sender or 'gls' in (subject | lower) }}"
-  # 11-14 digit runs, only in GLS mails; drops Dutch phone numbers in
-  # international notation (31 + 9 digits) — adapt to your country code.
+  # GLS Italy prints a two-character depot code and 9 digits ("XX 123456789")
+  # and only accepts it without the space. Every other GLS: 11-14 digit runs,
+  # only in GLS mails, minus Dutch phone numbers in international notation
+  # (31 + 9 digits) — adapt to your country code.
   gls_codes: >-
-    {{ (content | regex_findall('(?<![0-9])[0-9]{11,14}(?![0-9])')
-        | unique | reject('match', '31[0-9]{9}$') | list) if is_gls_mail else [] }}
+    {% if 'gls-italy' in sender %}
+    {{ content | regex_findall('(?<![0-9A-Za-z])[A-Z][A-Z0-9] ?[0-9]{9}(?![0-9A-Za-z])')
+       | map('replace', ' ', '') | unique | list }}
+    {% elif is_gls_mail %}
+    {{ content | regex_findall('(?<![0-9])[0-9]{11,14}(?![0-9])')
+       | unique | reject('match', '31[0-9]{9}$') | list }}
+    {% else %}
+    {{ [] }}
+    {% endif %}
   # Keyword gate for the AI fallback — localise to your language(s).
   is_parcel_mail: >-
     {{ content | lower is search('pakket|bezorg|track|verzonden|onderweg|zending|shipment|delivery|levering') }}
