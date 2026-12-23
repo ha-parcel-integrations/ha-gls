@@ -243,11 +243,26 @@ class GlsBaseCoordinator(DataUpdateCoordinator[list[dict]]):
 
     @callback
     def async_reapply_contents(self) -> None:
-        """Re-read the contents store into the published parcels, without a poll."""
-        for parcel in [*(self.data or []), *self.delivered]:
-            code = self._parcel_codes.get(id(parcel), parcel.get("barcode") or "")
-            parcel["contents"] = None
-            self._apply_contents(parcel, code)
+        """Re-read the contents store into the published parcels, without a poll.
+
+        Publishes new dicts: Home Assistant's current states hold the old ones,
+        so changing those in place would look like no change at all.
+        """
+        codes: dict[int, str] = {}
+
+        def reapplied(parcels: list[dict]) -> list[dict]:
+            fresh = []
+            for parcel in parcels:
+                code = self._parcel_codes.get(id(parcel), parcel.get("barcode") or "")
+                copy = {**parcel, "contents": None}
+                self._apply_contents(copy, code)
+                codes[id(copy)] = code
+                fresh.append(copy)
+            return fresh
+
+        self.data = reapplied(self.data or [])
+        self.delivered = reapplied(self.delivered)
+        self._parcel_codes = codes
         self.async_update_listeners()
 
     def _apply_delivered_filter(self, parcels: list[dict]) -> list[dict]:
