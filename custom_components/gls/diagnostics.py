@@ -16,6 +16,7 @@ TO_REDACT = {
     "identityId",
     "userId",
     "refresh_token",
+    "session_id",
     "id_token",
     "api_key",
     "refreshToken",

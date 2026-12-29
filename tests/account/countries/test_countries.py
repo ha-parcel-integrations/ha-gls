@@ -73,11 +73,12 @@ def test_every_account_country_has_its_config_flow_step():
         assert callable(step), f"no sign-in step for account country {code}"
 
 
-def test_persisted_state_keeps_only_identity_token_and_sign_in_field():
+def test_persisted_state_keeps_only_identity_token_sign_in_and_session():
     state = {
         "uid": "u",
         "refresh_token": "r",
         "phone": "600000000",
+        "session_id": "s",
         "email": "not-polish@example.test",
         "access_token": "never",
         "password": "never",
@@ -86,6 +87,7 @@ def test_persisted_state_keeps_only_identity_token_and_sign_in_field():
         "uid": "u",
         "refresh_token": "r",
         "phone": "600000000",
+        "session_id": "s",
     }
     # An empty value never overwrites a stored one.
     assert ACCOUNT_SOURCES["DK"].persisted_state({"uid": "u", "email": ""}) == {

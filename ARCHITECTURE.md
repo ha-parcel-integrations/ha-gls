@@ -115,7 +115,8 @@ share stay at the top level.
 
 What differs between account countries lives in one registry,
 `ACCOUNT_SOURCES` in `account/countries/__init__.py`: the session class (the
-row restores it from `uid` and refresh token; the sign-in identifier is learned
+row restores it from `uid`, refresh token and, where set, the row's
+`session_field`; the sign-in identifier is learned
 at sign-in only), the sign-in field — the session module's `LOGIN_FIELD` — and
 how it is normalized (`normalize_login`), the feed validator
 (`parse_feed`), the normalizer and the fixed device name. The registry's order
@@ -129,7 +130,7 @@ step's form text by its step id, so every account country needs a one-line
 delegate step (a registry-parity test guards it). Sessions raise the shared
 `account/errors.py` classes (a country's own errors subclass them), and an
 entry's data is its session's persisted state — but only `uid`,
-`refresh_token` and the row's `login_field`, because every write (entry
+`refresh_token` and the row's `login_field` and `session_field`, because every write (entry
 creation, reauth, token rotation) goes through `AccountCountry.persisted_state`
 — so Danish entries keep the keys they were released with.
 
@@ -137,8 +138,9 @@ The account countries authenticate differently. **Denmark** is a Firebase
 email/password login. **Poland** is Azure AD B2C: `account/countries/pl/session.py`
 runs the app's OAuth authorization-code + PKCE sign-in headlessly, on a
 throwaway cookie-isolated client session, then registers a server-side device
-session once before the bearer is accepted. The API needs no app key and no
-request signature.
+session once before the bearer is accepted and reuses it after a restart. The
+requests follow GLS Poland's own page for integrations: its paths, its request
+headers, and details only for parcels that can still change.
 
 **Germany** signs in through the same B2C tenant under its own policy, with the
 email as `signInName`; `account/countries/de/session.py` keeps Poland's cookieless

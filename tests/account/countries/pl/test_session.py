@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import base64
 import contextlib
+import hashlib
+import hmac
 import json
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import aiohttp
 import pytest
 
+from custom_components.gls.account.countries import ACCOUNT_SOURCES
 from custom_components.gls.account.countries.pl import session as session_module
 from custom_components.gls.account.countries.pl.session import (
     DETAILS_KEY,
@@ -247,12 +250,36 @@ async def test_get_parcels_registers_session_then_pages_and_enriches():
     result = await session.async_get_parcels()
     assert result["totalElements"] == 1
     assert result["items"][0][DETAILS_KEY] == details
-    # The registration carried a client-minted sessionId, and no api key/signature.
+    # The registration carried a client-minted sessionId.
     reg_call = client.post.call_args_list[-1]
     assert reg_call.kwargs["json"]["sessionId"]
     assert reg_call.kwargs["json"]["deviceType"] == "ANDROID"
-    assert "X-Api-Key" not in reg_call.kwargs["headers"]
-    assert "X-Signature" not in reg_call.kwargs["headers"]
+    assert reg_call.kwargs["json"]["deviceName"] == "Home Assistant (ha-gls)"
+    base = "https://mygls.gls-poland.com.pl/api/v1/ha"
+    assert reg_call.args[0] == f"{base}/user/session"
+    assert [str(call.args[1]) for call in client.request.call_args_list] == [
+        f"{base}/tracking/shipment/paged?page=0&size=50&archive=false",
+        f"{base}/tracking/shipment/details/u-1?archive=false",
+    ]
+    for call in (reg_call, *client.request.call_args_list):
+        assert call.kwargs["headers"]["User-Agent"] == "ha-gls (Home Assistant)"
+    sent = [
+        ("POST", reg_call.args[0], reg_call.kwargs["headers"]),
+        *(
+            (call.args[0], str(call.args[1]), call.kwargs["headers"])
+            for call in client.request.call_args_list
+        ),
+    ]
+    for method, url, headers in sent:
+        message = "\n".join((method, url, headers["X-Timestamp"], headers["X-Nonce"]))
+        expected = hmac.new(
+            session_module._API_SIGNER, message.encode(), hashlib.sha256
+        ).digest()
+        assert headers["X-Signature"] == base64.b64encode(expected).decode()
+        assert headers["X-Api-Key"] == session_module._API_KEY
+        assert headers["Accept-Language"] == "pl"
+        assert headers["SessionId"] == reg_call.kwargs["json"]["sessionId"]
+    assert len({headers["X-Nonce"] for _, _, headers in sent}) == len(sent)
 
 
 async def test_feed_retries_once_after_rejected_token():
@@ -304,7 +331,7 @@ async def test_dropped_session_is_replaced_and_the_call_retried():
     first, second = (call.kwargs["json"] for call in client.post.call_args_list[1:])
     assert first["sessionId"] != second["sessionId"]
     retried = client.request.call_args_list[1].kwargs["headers"]
-    assert retried["sessionid"] == second["sessionId"]
+    assert retried["SessionId"] == second["sessionId"]
     assert client.post.call_count == 3  # one token refresh, two registrations
 
 
@@ -750,7 +777,7 @@ async def test_browser_steps_send_no_browser_user_agent():
         await session.async_login(PHONE, "x")
     calls = [*browser.get.call_args_list, *browser.post.call_args_list]
     agents = {call.kwargs["headers"]["User-Agent"] for call in calls}
-    assert agents == {session_module._APP_UA}
+    assert agents == {session_module._USER_AGENT}
     assert not any("Mozilla" in agent for agent in agents)
 
 
@@ -780,3 +807,98 @@ async def test_refused_code_exchange_after_accepted_credentials_is_retryable():
         await session.async_login(PHONE, "x")
     assert not isinstance(err.value, GlsPlAuthError)
     assert session.phone is None and session.refresh_token is None
+
+
+@pytest.mark.parametrize("failing", ["register", "feed", "details"])
+async def test_redirect_is_an_api_error_not_reauth(failing):
+    """The gateway redirects when it refuses the request headers."""
+    feed = {"content": [{"trackingUid": "u-1"}], "last": True}
+    client = MagicMock()
+    client.post = MagicMock(
+        side_effect=[
+            _api_ctx(body=_token_body()),
+            _api_ctx(status=302 if failing == "register" else 200),
+        ]
+    )
+    client.request = MagicMock(
+        side_effect=[
+            _plain_ctx(302, b"<html></html>")
+            if failing == "feed"
+            else _api_ctx(body=feed),
+            _plain_ctx(302, b"<html></html>"),
+        ]
+    )
+    session = GlsPlSession(client, uid=UID, refresh_token="r1")
+    with pytest.raises(GlsPlApiError) as err:
+        await session.async_get_parcels()
+    assert not isinstance(err.value, GlsPlAuthError)
+    assert err.value.status_code == 302
+    assert client.post.call_count == 2  # no refresh, no re-registration
+
+
+async def test_signed_url_is_the_url_on_the_wire():
+    """A parcel id with reserved characters must not be re-encoded after signing."""
+    feed = {"content": [{"trackingUid": "a/b=+c d"}], "last": True, "totalElements": 1}
+    client = MagicMock()
+    client.post = MagicMock(side_effect=[_api_ctx(body=_token_body()), _api_ctx()])
+    client.request = MagicMock(side_effect=[_api_ctx(body=feed), _api_ctx(body={})])
+    await GlsPlSession(client, uid=UID, refresh_token="r1").async_get_parcels()
+    url = client.request.call_args_list[1].args[1]
+    assert url.raw_path_qs.endswith("/details/a%2Fb%3D%2Bc%20d?archive=false")
+
+
+async def test_registered_session_is_persisted_and_reused_after_restart():
+    feed = {"content": [], "last": True, "totalElements": 0}
+    country = ACCOUNT_SOURCES["PL"]
+    saved = {}
+    client = MagicMock()
+    client.post = MagicMock(side_effect=[_api_ctx(body=_token_body()), _api_ctx()])
+    client.request = MagicMock(side_effect=[_api_ctx(body=feed)])
+    first = country.create_session(
+        client,
+        {"uid": UID, "refresh_token": "r1"},
+        lambda state: saved.update(country.persisted_state(state)),
+    )
+    await first.async_get_parcels()
+    assert saved["session_id"] == client.post.call_args.kwargs["json"]["sessionId"]
+
+    client.post = MagicMock(side_effect=[_api_ctx(body=_token_body())])
+    client.request = MagicMock(side_effect=[_api_ctx(body=feed)])
+    await country.create_session(client, saved).async_get_parcels()
+    assert client.post.call_count == 1  # the token refresh, no registration
+    headers = client.request.call_args.kwargs["headers"]
+    assert headers["SessionId"] == saved["session_id"]
+
+
+async def test_delivered_details_are_fetched_once():
+    def feed(ident, date):
+        row = {"trackingUid": "u-1", "progressBarIdent": ident, "stateDate": date}
+        return _api_ctx(body={"content": [row], "last": True, "totalElements": 1})
+
+    def details(weight):
+        return _api_ctx(body={"trackingShipment": {"weight": weight}})
+
+    client = MagicMock()
+    client.post = MagicMock(side_effect=[_api_ctx(body=_token_body()), _api_ctx()])
+    client.request = MagicMock(
+        side_effect=[
+            feed("INDELIVERY", "1"),
+            details(1),
+            feed("DELIVERED", "2"),
+            _api_ctx(status=500),  # a failed fetch is not final
+            feed("DELIVERED", "2"),
+            details(2),
+            feed("DELIVERED", "2"),  # nothing left to fetch
+            feed("DELIVERED", "3"),
+            details(3),
+        ]
+    )
+    session = GlsPlSession(client, uid=UID, refresh_token="r1")
+    weights = [
+        (await session.async_get_parcels())["items"][0][DETAILS_KEY][
+            "trackingShipment"
+        ]["weight"]
+        for _ in range(5)
+    ]
+    assert weights == [1, 1, 2, 2, 3]
+    assert client.request.call_count == 9

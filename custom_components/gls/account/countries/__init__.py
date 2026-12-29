@@ -30,7 +30,11 @@ from .de.session import LOGIN_FIELD as DE_LOGIN_FIELD, GlsDeAccountSession
 from .dk import normalize_email_dk, normalize_parcel_dk, parse_feed_dk
 from .dk.session import LOGIN_FIELD as DK_LOGIN_FIELD, GlsDkSession
 from .pl import normalize_parcel_pl_account, normalize_phone_pl, parse_feed_pl
-from .pl.session import LOGIN_FIELD as PL_LOGIN_FIELD, GlsPlSession
+from .pl.session import (
+    LOGIN_FIELD as PL_LOGIN_FIELD,
+    SESSION_ID_FIELD as PL_SESSION_ID_FIELD,
+    GlsPlSession,
+)
 
 
 class AccountSession(Protocol):
@@ -96,6 +100,11 @@ class AccountCountry:
     # show (Germany: the email-address statuses). Never personal data.
     diagnostics: Callable[[AccountSession], dict[str, Any]] | None = None
 
+    # Set where the session must survive a restart beyond its token (Poland:
+    # the registered device session): the ``entry.data`` key and its restorer.
+    session_field: str | None = None
+    restore_session: Callable[[Any, str], None] | None = None
+
     def create_session(
         self,
         clientsession: aiohttp.ClientSession,
@@ -110,21 +119,32 @@ class AccountCountry:
         ``persisted_state`` never lets the empty value overwrite a stored one.
         """
         stored = data or {}
-        return self.session_class(
+        session = self.session_class(
             clientsession,
             uid=stored.get(CONF_ACCOUNT_UID),
             refresh_token=stored.get(CONF_ACCOUNT_REFRESH_TOKEN),
             token_updated=token_updated,
         )
+        if self.session_field and self.restore_session is not None:
+            value = stored.get(self.session_field)
+            if isinstance(value, str) and value:
+                self.restore_session(session, value)
+        return session
 
     def persisted_state(self, state: Mapping[str, str]) -> dict[str, str]:
         """The only session state an entry may store, empty values dropped.
 
-        Identity, refresh token and this country's sign-in field — whatever
-        else a session's state grows. Every entry write goes through here.
+        Identity, refresh token, this country's sign-in field and its
+        ``session_field`` — whatever else a session's state grows. Every entry
+        write goes through here.
         """
-        keys = (CONF_ACCOUNT_UID, CONF_ACCOUNT_REFRESH_TOKEN, self.login_field)
-        return {key: state[key] for key in keys if state.get(key)}
+        keys = (
+            CONF_ACCOUNT_UID,
+            CONF_ACCOUNT_REFRESH_TOKEN,
+            self.login_field,
+            self.session_field,
+        )
+        return {key: state[key] for key in keys if key and state.get(key)}
 
 
 ACCOUNT_SOURCES: dict[str, AccountCountry] = {
@@ -149,6 +169,8 @@ ACCOUNT_SOURCES: dict[str, AccountCountry] = {
         session_class=GlsPlSession,
         parse_feed=parse_feed_pl,
         normalize=normalize_parcel_pl_account,
+        session_field=PL_SESSION_ID_FIELD,
+        restore_session=GlsPlSession.restore_session_id,
     ),
     "DE": AccountCountry(
         code="DE",

@@ -5,20 +5,20 @@ OAuth authorization-code + PKCE flow that the mobile app drives through a
 hidden web view. We reproduce it headlessly — fetch the authorize page, read
 its ``csrf``/``transId``, post the phone and password to ``SelfAsserted``,
 follow ``confirmed`` to the authorization code, and exchange it at the token
-endpoint. The refresh token lives 90 days and is all we persist.
+endpoint. The refresh token lives 90 days; the password is never kept.
 
-The myGLS API itself needs no app key and no request signature (confirmed on
-the wire): just the bearer token and a per-session ``sessionid``. The backend
-keeps a server-side session, so a token is only accepted after the device
-session is registered once — ``POST /user/session`` with a client-minted
-``sessionId`` UUID (the backend validates it under the field name ``deviceId``,
-but the JSON key is ``sessionId``).
+Every myGLS API call carries the bearer token, a ``SessionId`` and the request
+headers GLS asks integrations for. The backend keeps a server-side session, so
+a token is only accepted after the device session is registered once —
+``POST /user/session`` with a client-minted ``sessionId`` UUID (the backend
+validates it under the field name ``deviceId``, but the JSON key is
+``sessionId``). That id is persisted: GLS wants one per account, reused.
 
 The B2C browser flow is run on a throwaway, cookie-isolated client session:
 its anti-forgery cookies carry a ``|`` in their names, which the shared Home
 Assistant cookie jar drops, and the ``tx``/``csrf_token`` query values must be
 sent with a literal ``=`` rather than ``%3D``. Both quirks stay contained
-here; the API calls use the shared session with plain bearer headers.
+here; the API calls use the shared session.
 """
 
 from __future__ import annotations
@@ -29,6 +29,7 @@ import binascii
 from collections.abc import AsyncIterator, Callable
 import contextlib
 import hashlib
+import hmac
 import json
 import logging
 import re
@@ -61,27 +62,30 @@ _CONFIRMED = f"{_B2C_HOST}/{_TENANT}/{_POLICY}/api/CombinedSigninAndSignup/confi
 _TOKEN = f"{_B2C_HOST}/{_TENANT}/oauth2/v2.0/token?p={_POLICY.lower()}"
 
 _API_BASE = "https://mygls.gls-poland.com.pl/api/v1"
-_SESSION_URL = f"{_API_BASE}/mygls-user/user/session"
-_FEED_URL = f"{_API_BASE}/mygls-tracking/tracking/shipment/paged"
-_DETAILS_URL = f"{_API_BASE}/mygls-tracking/tracking/shipment/details"
+_SESSION_URL = f"{_API_BASE}/ha/user/session"
+_FEED_URL = f"{_API_BASE}/ha/tracking/shipment/paged"
+_DETAILS_URL = f"{_API_BASE}/ha/tracking/shipment/details"
 
-# One client identity for every request, the B2C browser steps included: the
-# authorize page answered identically (200, csrf/transId, cookies) to this, to
-# Home Assistant's own and to no User-Agent at all, and a real sign-in plus
-# feed fetch completed end to end with it (both 2026-11-20), so nothing
-# justifies a browser User-Agent.
-_APP_UA = "myGLS/2.2.0-253 (Android 15; Home Assistant) Flutter"
+# GLS Poland asks integrations to name themselves rather than pose as its app.
+# One identity for every request, the B2C browser steps included.
+_USER_AGENT = "ha-gls (Home Assistant)"
+_API_KEY = "dev_mobile_E7TW5Kd04e1xUcGvLf3TFPN8csa15oMdXCMQGqqLKs="
+_API_SIGNER = b"Qhb7YyatnA60UoKGiTgdhn1fU0BvD"
 
 _MAX_BODY_BYTES = 4 * 1024 * 1024
 _TIMEOUT = 20
 # The session-state key, and the ``entry.data`` key, holding the sign-in phone.
 LOGIN_FIELD = "phone"
+# Likewise for the registered device session.
+SESSION_ID_FIELD = "session_id"
 _REFRESH_MARGIN = 60
 # The key under which each feed row carries its fetched details payload.
 DETAILS_KEY = "_gls_details"
 _PAGE_SIZE = 50
 _MAX_PAGES = 20
 _REJECTED_STATUSES = (401, 403)
+# The feed's ``progressBarIdent`` for a parcel whose details no longer change.
+_DELIVERED_IDENT = "DELIVERED"
 # The body of the 500 the backend answers for a ``sessionid`` it no longer knows.
 _UNKNOWN_SESSION_BODY = b"404 page not found"
 # ``SelfAsserted`` answers 200 with a JSON ``status``: "200" accepts the
@@ -139,6 +143,20 @@ def _jwt_claim(token: str, claim: str) -> str | None:
     return value if isinstance(value, str) and value else None
 
 
+def _signed_headers(method: str, url: str) -> dict[str, str]:
+    """Headers for one request; ``url`` must be exactly what goes on the wire."""
+    timestamp = str(int(time.time()))
+    nonce = str(uuid.uuid4())
+    message = f"{method}\n{url}\n{timestamp}\n{nonce}".encode()
+    digest = hmac.new(_API_SIGNER, message, hashlib.sha256).digest()
+    return {
+        "X-Api-Key": _API_KEY,
+        "X-Timestamp": timestamp,
+        "X-Nonce": nonce,
+        "X-Signature": base64.b64encode(digest).decode(),
+    }
+
+
 class GlsPlSession:
     """Own one account's B2C tokens and server-side session."""
 
@@ -166,6 +184,13 @@ class GlsPlSession:
         # Last good details per ``trackingUid``, so a transient details failure
         # keeps a parcel's weight and history instead of blanking them.
         self._details_cache: dict[str, dict] = {}
+        # ``stateDate`` of each delivered parcel whose details are complete.
+        self._details_final: dict[str, Any] = {}
+
+    def restore_session_id(self, session_id: str) -> None:
+        """Reuse the device session registered before the last restart."""
+        self._session_id = session_id
+        self._registered = True
 
     def _state(self) -> dict[str, str]:
         """Return only what the owner must persist across restarts."""
@@ -173,6 +198,7 @@ class GlsPlSession:
             CONF_ACCOUNT_UID: self.uid or "",
             LOGIN_FIELD: self.phone or "",
             CONF_ACCOUNT_REFRESH_TOKEN: self.refresh_token or "",
+            SESSION_ID_FIELD: self._session_id or "",
         }
 
     # --- low-level request helpers -------------------------------------------
@@ -211,14 +237,18 @@ class GlsPlSession:
         self._registered = False
         return await self._raw_api(method, url, token, **kwargs)
 
-    async def _raw_api(self, method: str, url: str, token: str, **kwargs: Any) -> Any:
+    async def _raw_api(
+        self, method: str, url: str, token: str, *, params: dict[str, Any]
+    ) -> Any:
         """Issue one API request with the bearer and session headers."""
         await self._ensure_session(token)
-        headers = {**self._api_headers(token), **kwargs.pop("headers", {})}
+        # ``encoded`` keeps yarl from rewriting the URL after it is signed.
+        target = yarl.URL(f"{url}?{urlencode(params)}", encoded=True)
+        headers = self._api_headers(method, str(target), token)
         async with (
             _guarded("GLS Poland request failed"),
             self._session.request(
-                method, url, headers=headers, allow_redirects=False, **kwargs
+                method, target, headers=headers, allow_redirects=False
             ) as response,
         ):
             status = response.status
@@ -311,7 +341,7 @@ class GlsPlSession:
             client.post(
                 _TOKEN,
                 data=data,
-                headers={"User-Agent": _APP_UA, "Accept": "*/*"},
+                headers={"User-Agent": _USER_AGENT, "Accept": "*/*"},
                 allow_redirects=False,
             ) as response,
         ):
@@ -480,7 +510,7 @@ class GlsPlSession:
         want_location: bool = False,
     ) -> str:
         """One B2C web step, carrying the hand-kept cookies; body or Location."""
-        sent = {"User-Agent": _APP_UA, **(headers or {})}
+        sent = {"User-Agent": _USER_AGENT, **(headers or {})}
         if cookies:
             sent["Cookie"] = "; ".join(f"{k}={v}" for k, v in cookies.items())
         send = browser.post if method == "POST" else browser.get
@@ -495,13 +525,17 @@ class GlsPlSession:
 
     # --- server-side session + parcel feed -----------------------------------
 
-    def _api_headers(self, token: str) -> dict[str, str]:
-        """The bearer and session headers every myGLS API call carries."""
+    def _api_headers(self, method: str, url: str, token: str) -> dict[str, str]:
+        """The headers every myGLS API call carries."""
         return {
             "Authorization": f"Bearer {token}",
-            "sessionid": self._session_id or "",
-            "User-Agent": _APP_UA,
+            "SessionId": self._session_id or "",
+            "User-Agent": _USER_AGENT,
             "Accept": "application/json",
+            # The status maps match GLS's Polish wording.
+            "Accept-Language": "pl",
+            "Content-Type": "application/json",
+            **_signed_headers(method, url),
         }
 
     async def _ensure_session(self, token: str) -> None:
@@ -511,11 +545,11 @@ class GlsPlSession:
         if self._session_id is None:
             self._session_id = str(uuid.UUID(bytes=secrets.token_bytes(16)))
         payload = {
-            "deviceName": "Home Assistant",
+            "deviceName": "Home Assistant (ha-gls)",
             "deviceType": "ANDROID",
             "sessionId": self._session_id,
         }
-        headers = {**self._api_headers(token), "Content-Type": "application/json"}
+        headers = self._api_headers("POST", _SESSION_URL, token)
         async with (
             _guarded("GLS Poland session registration failed"),
             self._session.post(
@@ -528,6 +562,8 @@ class GlsPlSession:
                 "GLS Poland session registration was rejected", status_code=status
             )
         self._registered = True
+        if self._token_updated is not None:
+            self._token_updated(self._state())
 
     async def async_get_parcels(self) -> dict:
         """Fetch the incoming feed, enriching each parcel with its details."""
@@ -553,14 +589,36 @@ class GlsPlSession:
             uid = item.get("trackingUid")
             if isinstance(uid, str) and uid:
                 tracked.add(uid)
-                item[DETAILS_KEY] = await self._fetch_details(uid)
+                item[DETAILS_KEY] = await self._details_for(uid, item)
         # Forget parcels that left the feed, so the cache stays bounded.
         for uid in self._details_cache.keys() - tracked:
             del self._details_cache[uid]
+            self._details_final.pop(uid, None)
         return {"items": items, "totalElements": total}
 
-    async def _fetch_details(self, tracking_uid: str) -> dict | None:
-        """Fetch one parcel's details; a transient failure reuses the last good.
+    async def _details_for(self, uid: str, item: dict) -> dict | None:
+        """Details for one feed row; a delivered parcel's are fetched once.
+
+        GLS asks integrations to fetch details only for parcels on the way.
+        """
+        delivered = item.get("progressBarIdent") == _DELIVERED_IDENT
+        moment = item.get("stateDate")
+        if (
+            delivered
+            and uid in self._details_final
+            and self._details_final[uid] == moment
+        ):
+            return self._details_cache.get(uid)
+        self._details_final.pop(uid, None)
+        details, fresh = await self._fetch_details(uid)
+        if delivered and fresh:
+            self._details_final[uid] = moment
+        return details
+
+    async def _fetch_details(self, tracking_uid: str) -> tuple[dict | None, bool]:
+        """Fetch one parcel's details and whether they are fresh.
+
+        A transient failure reuses the last good ones.
 
         A failed sign-in is not transient: it propagates so the account goes to
         reauth rather than quietly losing every parcel's details. Nor is a
@@ -578,10 +636,12 @@ class GlsPlSession:
             # A 401/403 that survived ``_api_request``'s one forced refresh is
             # the backend refusing the session, not a blip: fail the poll (an
             # ordinary UpdateFailed) rather than refresh again for every parcel.
-            if err.status_code in _REJECTED_STATUSES:
+            # A redirect is the gateway refusing the headers, no blip either.
+            status = err.status_code
+            if status in _REJECTED_STATUSES or (status and 300 <= status < 400):
                 raise
-            return self._details_cache.get(tracking_uid)
+            return self._details_cache.get(tracking_uid), False
         if not isinstance(body, dict):
-            return self._details_cache.get(tracking_uid)
+            return self._details_cache.get(tracking_uid), False
         self._details_cache[tracking_uid] = body
-        return body
+        return body, True

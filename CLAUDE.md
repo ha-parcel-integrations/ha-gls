@@ -78,7 +78,8 @@ Pickup codes and tokens must never reach raw attributes or bus events.
 
 **What differs between account countries lives only in `ACCOUNT_SOURCES`**
 (`account/countries/__init__.py`): session class (the row restores it from
-`uid` + refresh token), sign-in field — the session module's own
+`uid` + refresh token, plus the row's `session_field` where it has one),
+sign-in field — the session module's own
 `LOGIN_FIELD`, so the session's state key and the row cannot drift — and its
 `normalize_login`, `parse_feed`, normalizer, device name. The registry's key
 order *is* the account-country selector — there is no second list. Setup,
@@ -108,8 +109,8 @@ confirmed on the wire: **don't "simplify" them.** Decisions that hold here:
   `404 page not found`: mint a new `sessionId`, register it and retry once.
   Match status and body both; any other `500` is not retried.
 - **Details failures.** A transient details failure reuses that parcel's last
-  good details. A 401/403 that survives the forced refresh fails the whole
-  poll; never refresh again per parcel.
+  good details. A redirect (refused headers), or a 401/403 that survives the
+  forced refresh, fails the whole poll; never refresh again per parcel.
 - **Reuse the manual maps.** Status and history use `tracking/countries/pl/`'s
   maps, with the same newest-mapped-event fallback. Don't duplicate them.
 - **`delivered_at`** is set only on a delivered parcel.
@@ -119,8 +120,15 @@ confirmed on the wire: **don't "simplify" them.** Decisions that hold here:
   Diagnostics redact the recipient, courier and identifier fields.
 - **Device and phone.** The device is named `GLS Poland`. The stored phone is
   the 9-digit national form, never the token's `+48…` claim.
-- **Entry data** holds only `uid`, `refresh_token` and the row's
-  `login_field`, filtered by `AccountCountry.persisted_state` on every write.
+- **Request headers follow GLS's integration page.** Every API call goes
+  through `_api_headers`, computed over the exact URL sent: build the URL
+  first, never hand aiohttp separate `params`.
+- **One device session per account**, persisted as `session_id` and reused
+  after a restart. It is replaced only when GLS drops it.
+- **A delivered parcel's details are fetched once** (again only when its
+  `stateDate` changes): GLS asks for details only while a parcel is moving.
+- **Entry data** holds only `uid`, `refresh_token`, the row's `login_field`
+  and `session_field`, filtered by `AccountCountry.persisted_state` on every write.
 
 **Germany's account is a pre-1.0-quality source built on reconstruction.**
 `account/countries/de/session.py` is Poland's B2C chain under the German policy
