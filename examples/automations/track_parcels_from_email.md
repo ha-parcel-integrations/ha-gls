@@ -17,7 +17,7 @@ new e-mail ──imap_content──▶ automation ──▶ regex match? ──�
 ## Prerequisites
 
 - This integration, with the `gls.track_parcel` action available (fields `tracking_code`, optional `postal_code`).
-- The core **IMAP** integration (ships with Home Assistant, no HACS needed).
+- The core **IMAP** integration (ships with Home Assistant, nothing to install).
 - *(Optional but recommended)* an **AI Task** entity (e.g. Anthropic/Claude, Google, OpenAI) for the fallback path. Without it, simply delete the `else:` block — the regex path works standalone.
 
 ## Step 1 — IMAP entries

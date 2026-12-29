@@ -1,7 +1,7 @@
 # Working in this repository
 
 Home Assistant custom integration for **GLS** parcel tracking (25 countries).
-Distributed via HACS; not part of HA core. Fourth carrier in the suite — same
+Distributed via the Marketplace; not part of HA core. Fourth carrier in the suite — same
 canonical shape, events and entity set. Manual tracking (user-entered codes), plus optional account
 discovery (Denmark, Poland, Germany). No DTO layer.
 
