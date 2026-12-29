@@ -1,6 +1,6 @@
 # Architecture
 
-How `ha-gls` is built and why it is built that way. `CLAUDE.md` is the short
+How `ha-gls` is built and why it is built that way. `AGENTS.md` is the short
 list of things not to get wrong; this file is the reasoning behind it.
 
 Two things drive everything else. Manual tracking has **no consumer account or

@@ -711,7 +711,7 @@ _KNOWN_TOP_LEVEL_KEYS = {
     # Seen on a real Swedish parcel (2026-11-14) and deliberately unused. The
     # first two are Delivery-Manager affordances this integration does not
     # offer; ``parcelNo`` duplicates the number the body is keyed on (``tuNo``
-    # stays the identifier — see the barcode rule in CLAUDE.md) and ``state``
+    # stays the identifier — see the barcode rule in AGENTS.md) and ``state``
     # arrived as null with the mapped ``status``/``progressBar`` populated, so
     # nothing is lost by ignoring it. Listed here rather than mapped: the
     # warning exists to ask what a field is, and these three are answered.
